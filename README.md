@@ -26,6 +26,13 @@ pip install ./physanalysis ./physcanvas    # both
 The packages are not on PyPI yet. Install `physanalysis` before using the
 `physanalysis` or `all` extras of `physcanvas`.
 
+## Tutorials
+
+Teaching notebooks, in Italian, are in [`notebooks`](notebooks/):
+
+- [La vita media del muone](notebooks/01_vita_media_muone.ipynb): histograms,
+  chi-square and Poisson fits with few events, and toy Monte Carlo studies.
+
 ## Tests
 
 With both packages and `pytest` installed:
