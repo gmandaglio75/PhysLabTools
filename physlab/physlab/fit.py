@@ -13,6 +13,8 @@ UnbinnedFit
 """
 from __future__ import annotations
 
+import warnings
+
 import numpy as np
 from scipy.stats import chi2 as chi2_distribution
 from scipy.stats import norm
@@ -600,13 +602,13 @@ class UnbinnedFit:
     """Unbinned extended or non-extended maximum-likelihood fit.
 
     The log-likelihood is maximized using ``scipy.optimize.minimize``
-    (default method: ``'Nelder-Mead'`` for robustness, or ``'L-BFGS-B'``
-    when bounds are supplied).
+    (default method: ``'Nelder-Mead'``, with or without bounds).
 
     Parameter uncertainties are estimated from the inverse Hessian of
-    ``-2 ln L`` (the covariance of the ML estimator). When ``extended=True``
-    an extra Poisson term ``-2(N_obs ln N_exp - N_exp)`` is added to the
-    test statistic.
+    ``-ln L`` (the covariance of the ML estimator). They are unavailable, and
+    a warning is issued, when the Hessian cannot be computed reliably, for
+    example because a parameter lies at one of its bounds. When ``extended=True``
+    an extra Poisson term ``N_exp - N_obs ln N_exp`` is added to ``-ln L``.
 
     Parameters
     ----------
@@ -631,8 +633,7 @@ class UnbinnedFit:
     parameter_names : list of str, optional
         Names used in the report.
     method : str, optional
-        scipy.optimize.minimize method. Defaults to ``'Nelder-Mead'`` or
-        ``'L-BFGS-B'`` (when bounds are provided).
+        scipy.optimize.minimize method. Defaults to ``'Nelder-Mead'``.
 
     Attributes (after ``run()``)
     ----------------------------
@@ -719,29 +720,96 @@ class UnbinnedFit:
 
         return nll
 
-    def _hessian(self, params, step_scale=1e-4):
-        """Numerical Hessian of NLL for covariance estimation."""
-        n = len(params)
-        H = np.zeros((n, n))
+    def _bound_distance(self, params):
+        """Distance from each parameter to its nearest bound."""
+        distance = np.full(len(params), np.inf)
+        if self.bounds is None:
+            return distance
+        bounds = self.bounds
+        if hasattr(bounds, "lb"):  # scipy.optimize.Bounds
+            bounds = zip(
+                np.broadcast_to(bounds.lb, len(params)),
+                np.broadcast_to(bounds.ub, len(params)),
+            )
+        for i, (lo, hi) in enumerate(bounds):
+            if lo is not None:
+                distance[i] = min(distance[i], params[i] - lo)
+            if hi is not None:
+                distance[i] = min(distance[i], hi - params[i])
+        return np.maximum(distance, 0.0)
+
+    def _hessian_steps(self, params, f0):
+        """Finite-difference steps matched to the curvature of the NLL.
+
+        Each step is tuned until it raises the NLL by about 0.005, i.e. about
+        0.1 standard deviations, whatever the scale of the parameter. Returns
+        ``None`` if no usable step exists within the bounds.
+        """
+        target = 0.005
+        noise = 1e5 * np.finfo(float).eps * max(abs(f0), 1.0)
+        limits = self._bound_distance(params)
+        steps = np.empty(len(params))
+        for i, value in enumerate(params):
+            step = min(1e-4 * abs(value) or 1e-4, limits[i])
+            for _ in range(60):
+                if step <= 0.0 or not np.isfinite(step) or value + step == value:
+                    return None
+                plus = params.copy(); plus[i] += step
+                minus = params.copy(); minus[i] -= step
+                rise = 0.5 * (
+                    self._neg_log_likelihood(plus) + self._neg_log_likelihood(minus)
+                ) - f0
+                if target / 4 <= rise <= target * 4:
+                    break
+                if rise > noise:
+                    factor = float(np.clip(np.sqrt(target / rise), 0.1, 10.0))
+                else:
+                    factor = 10.0
+                if factor > 1.0 and step >= limits[i]:
+                    # The bound prevents a larger step: use it if measurable.
+                    if rise > noise:
+                        break
+                    return None
+                step = min(step * factor, limits[i])
+            else:
+                return None
+            steps[i] = step
+        return steps
+
+    def _covariance(self, params):
+        """Inverse Hessian of the NLL, or ``None`` if it is not reliable."""
         f0 = self._neg_log_likelihood(params)
-        steps = np.array([
-            max(step_scale * max(abs(p), 1.0), 1e-8)
-            for p in params
-        ])
+        steps = self._hessian_steps(params, f0)
+        if steps is None:
+            return None
+
+        def shifted(*shifts):
+            point = params.copy()
+            for index, sign in shifts:
+                point[index] += sign * steps[index]
+            return self._neg_log_likelihood(point)
+
+        # Hessian in units of the steps, so that parameters of very different
+        # scales do not spoil the inversion.
+        n = len(params)
+        H = np.empty((n, n))
         for i in range(n):
-            for j in range(i, n):
-                p_pp = params.copy(); p_pp[i] += steps[i]; p_pp[j] += steps[j]
-                p_pm = params.copy(); p_pm[i] += steps[i]; p_pm[j] -= steps[j]
-                p_mp = params.copy(); p_mp[i] -= steps[i]; p_mp[j] += steps[j]
-                p_mm = params.copy(); p_mm[i] -= steps[i]; p_mm[j] -= steps[j]
-                H[i, j] = (
-                    self._neg_log_likelihood(p_pp)
-                    - self._neg_log_likelihood(p_pm)
-                    - self._neg_log_likelihood(p_mp)
-                    + self._neg_log_likelihood(p_mm)
-                ) / (4.0 * steps[i] * steps[j])
-                H[j, i] = H[i, j]
-        return H
+            H[i, i] = shifted((i, 1)) - 2.0 * f0 + shifted((i, -1))
+            for j in range(i + 1, n):
+                H[i, j] = H[j, i] = 0.25 * (
+                    shifted((i, 1), (j, 1)) - shifted((i, 1), (j, -1))
+                    - shifted((i, -1), (j, 1)) + shifted((i, -1), (j, -1))
+                )
+        if not np.all(np.isfinite(H)):
+            return None
+        try:
+            np.linalg.cholesky(H)  # fails unless positive definite
+            cov = np.linalg.inv(H) * np.outer(steps, steps)
+        except np.linalg.LinAlgError:
+            return None
+        if not np.all(np.isfinite(cov)) or np.any(np.diag(cov) <= 0.0):
+            return None
+        return cov
 
     # ------------------------------------------------------------------
     # Public API
@@ -753,7 +821,7 @@ class UnbinnedFit:
 
         method = self.method
         if method is None:
-            method = "L-BFGS-B" if self.bounds is not None else "Nelder-Mead"
+            method = "Nelder-Mead"
 
         result = minimize(
             self._neg_log_likelihood,
@@ -767,22 +835,23 @@ class UnbinnedFit:
         self.parameters = np.asarray(result.x, dtype=float)
         self.nll = float(result.fun)
 
-        # Covariance from inverse Hessian of NLL
-        try:
-            H = self._hessian(self.parameters)
-            # Hessian of NLL is the Fisher information matrix
-            cov = np.linalg.inv(H)
-            # Only trust it if positive definite
-            eigs = np.linalg.eigvalsh(cov)
-            if np.all(eigs > 0):
-                self.covariance = cov
-                self.errors = np.sqrt(np.diag(cov))
-            else:
-                self.covariance = None
-                self.errors = None
-        except np.linalg.LinAlgError:
-            self.covariance = None
+        if not result.success:
+            warnings.warn(
+                f"Unbinned fit did not converge: {result.message}",
+                RuntimeWarning, stacklevel=2,
+            )
+
+        self.covariance = self._covariance(self.parameters)
+        if self.covariance is None:
             self.errors = None
+            warnings.warn(
+                "Parameter errors are unavailable: the Hessian of the negative "
+                "log-likelihood is not positive definite or a parameter is at "
+                "its bound.",
+                RuntimeWarning, stacklevel=2,
+            )
+        else:
+            self.errors = np.sqrt(np.diag(self.covariance))
 
         return self
 
