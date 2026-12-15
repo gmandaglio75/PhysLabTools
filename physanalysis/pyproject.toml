@@ -23,8 +23,9 @@ dependencies = [
 [project.optional-dependencies]
 plot = ["matplotlib>=3.6"]
 root = ["uproot>=5", "awkward>=2"]
+odr  = ["odrpack>=0.4; python_version >= '3.10'"]
 dev  = ["pytest>=7", "pytest-cov>=4"]
-all  = ["matplotlib>=3.6", "uproot>=5", "awkward>=2", "pytest>=7", "pytest-cov>=4"]
+all  = ["matplotlib>=3.6", "uproot>=5", "awkward>=2", "pytest>=7", "pytest-cov>=4", "odrpack>=0.4; python_version >= '3.10'"]
 
 [tool.setuptools.packages.find]
 where = ["."]

@@ -42,7 +42,7 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: ${{ matrix.python }}
-      - run: python -m pip install "./physanalysis[root,dev]" "./physcanvas[dev,html,gif,notebook]"
+      - run: python -m pip install "./physanalysis[root,odr,dev]" "./physcanvas[dev,html,gif,notebook]"
       - name: Test physanalysis
         working-directory: physanalysis
         run: python -m pytest -rs | tee ../physanalysis.log

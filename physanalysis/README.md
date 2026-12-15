@@ -3,7 +3,7 @@
 Physics analysis toolkit built on NumPy and SciPy.
 
 - 1D and 2D histograms with error propagation, and efficiencies
-- binned and unbinned fits, with chi-square, pulls and confidence bands
+- binned (chi-square, Poisson likelihood, ODR) and unbinned fits, with chi-square, pulls and confidence bands
 - random generation from arbitrary 1D and 2D distributions
 - phase-space generation and relativistic kinematics
 - toy Monte Carlo studies, profile likelihood and Feldman-Cousins intervals
@@ -40,6 +40,27 @@ fit = UnbinnedFit(gauss, data, p0=[1.8, 0.6], xmin=0, xmax=5,
 fit.run()
 print(fit.report())
 ```
+
+## Fitting histograms with few events
+
+A chi-square fit is biased when bins contain few events. Fit the counts with
+the Poisson likelihood instead, and keep the empty bins:
+
+```python
+from physanalysis import Fit
+
+def peak(x, n, mu, sigma):  # expected events in each bin
+    return n * hist.widths * gauss(x, mu, sigma) / (sigma * np.sqrt(2 * np.pi))
+
+fit = Fit(peak, hist.centers, hist.counts, p0=[1800, 1.8, 0.6], method="poisson")
+fit.run()
+print(fit.report())
+```
+
+Weighted histograms are not Poisson distributed: use the default chi-square
+fit with their errors. To include uncertainties on x, use `method="odr"`. It
+works with SciPy alone, but `scipy.odr` is deprecated: on Python 3.10 or later,
+the `odr` extra installs its replacement, `odrpack`.
 
 ## ROOT files
 

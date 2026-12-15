@@ -6,8 +6,8 @@ FitStatistics
     Statistical diagnostics for a completed binned fit (unchanged from 0.2.0,
     plus a ``summary`` convenience method).
 Fit
-    Binned nonlinear fit via curve_fit or scipy.odr (ODR backend switched
-    from odrpack to scipy.odr for zero extra dependencies).
+    Binned nonlinear fit: chi-square (curve_fit), Poisson likelihood for
+    counts, or orthogonal distance regression (odrpack or scipy.odr).
 UnbinnedFit
     Unbinned maximum-likelihood fit via scipy.optimize.minimize.
 """
@@ -419,32 +419,153 @@ class FitStatistics:
 
 
 # ---------------------------------------------------------------------------
-# Fit — binned fit, ODR backend switched to scipy.odr
+# Helpers shared by the likelihood fits
+# ---------------------------------------------------------------------------
+
+def _bound_distance(params, bounds):
+    """Distance from each parameter to its nearest bound."""
+    distance = np.full(len(params), np.inf)
+    if bounds is None:
+        return distance
+    if hasattr(bounds, "lb"):  # scipy.optimize.Bounds
+        bounds = zip(
+            np.broadcast_to(bounds.lb, len(params)),
+            np.broadcast_to(bounds.ub, len(params)),
+        )
+    for i, (lo, hi) in enumerate(bounds):
+        if lo is not None:
+            distance[i] = min(distance[i], params[i] - lo)
+        if hi is not None:
+            distance[i] = min(distance[i], hi - params[i])
+    return np.maximum(distance, 0.0)
+
+
+def _hessian_steps(nll, params, f0, bounds):
+    """Finite-difference steps matched to the curvature of the NLL.
+
+    Each step is tuned until it raises the NLL by about 0.005, i.e. about
+    0.1 standard deviations, whatever the scale of the parameter. Returns
+    ``None`` if no usable step exists within the bounds.
+    """
+    target = 0.005
+    noise = 1e5 * np.finfo(float).eps * max(abs(f0), 1.0)
+    limits = _bound_distance(params, bounds)
+    steps = np.empty(len(params))
+    for i, value in enumerate(params):
+        step = min(1e-4 * abs(value) or 1e-4, limits[i])
+        for _ in range(60):
+            if step <= 0.0 or not np.isfinite(step) or value + step == value:
+                return None
+            plus = params.copy(); plus[i] += step
+            minus = params.copy(); minus[i] -= step
+            rise = 0.5 * (
+                nll(plus) + nll(minus)
+            ) - f0
+            if target / 4 <= rise <= target * 4:
+                break
+            if rise > noise:
+                factor = float(np.clip(np.sqrt(target / rise), 0.1, 10.0))
+            else:
+                factor = 10.0
+            if factor > 1.0 and step >= limits[i]:
+                # The bound prevents a larger step: use it if measurable.
+                if rise > noise:
+                    break
+                return None
+            step = min(step * factor, limits[i])
+        else:
+            return None
+        steps[i] = step
+    return steps
+
+
+def _likelihood_covariance(nll, params, bounds):
+    """Inverse Hessian of the NLL, or ``None`` if it is not reliable."""
+    f0 = nll(params)
+    steps = _hessian_steps(nll, params, f0, bounds)
+    if steps is None:
+        return None
+
+    def shifted(*shifts):
+        point = params.copy()
+        for index, sign in shifts:
+            point[index] += sign * steps[index]
+        return nll(point)
+
+    # Hessian in units of the steps, so that parameters of very different
+    # scales do not spoil the inversion.
+    n = len(params)
+    H = np.empty((n, n))
+    for i in range(n):
+        H[i, i] = shifted((i, 1)) - 2.0 * f0 + shifted((i, -1))
+        for j in range(i + 1, n):
+            H[i, j] = H[j, i] = 0.25 * (
+                shifted((i, 1), (j, 1)) - shifted((i, 1), (j, -1))
+                - shifted((i, -1), (j, 1)) + shifted((i, -1), (j, -1))
+            )
+    if not np.all(np.isfinite(H)):
+        return None
+    try:
+        np.linalg.cholesky(H)  # fails unless positive definite
+        cov = np.linalg.inv(H) * np.outer(steps, steps)
+    except np.linalg.LinAlgError:
+        return None
+    if not np.all(np.isfinite(cov)) or np.any(np.diag(cov) <= 0.0):
+        return None
+    return cov
+
+
+# ---------------------------------------------------------------------------
+# Fit — binned fit
 # ---------------------------------------------------------------------------
 
 class Fit:
-    """Unified nonlinear binned fit using scipy.optimize.curve_fit or scipy.odr.
+    """Unified nonlinear binned fit.
+
+    Three methods are available:
+
+    ``'curve_fit'``
+        Chi-square fit with uncertainties on y.
+    ``'poisson'``
+        Maximum-likelihood fit of event counts. Use it for histograms with
+        few events per bin, where a chi-square fit is biased, and keep the
+        empty bins: they carry information.
+    ``'odr'``
+        Orthogonal distance regression, with uncertainties on x and y. Uses
+        ``odrpack`` when it is installed, otherwise ``scipy.odr``.
 
     Parameters
     ----------
     model : callable
         Called as ``model(x, *params)``.
     x, y : array-like
-        Data points.
+        Data points. With ``method='poisson'``, ``y`` contains the unweighted
+        counts and ``model`` returns the expected counts in each bin.
     yerr : array-like, optional
-        Uncertainties on y. Required for meaningful chi-square.
+        Uncertainties on y. Required for meaningful chi-square. Not accepted
+        with ``method='poisson'``, where they follow from the model.
     xerr : array-like, optional
-        Uncertainties on x. Used only with ``method='odr'``.
+        Uncertainties on x. Used only with ``method='odr'``; without them,
+        x is taken as exact.
     p0 : sequence, optional
-        Initial parameter guess.
+        Initial parameter guess. Required by ``'poisson'`` and ``'odr'``.
     bounds : pair of array-like, optional
-        Lower and upper bounds on parameters (curve_fit only).
-    method : {'curve_fit', 'odr'}
-        Fitting backend.
+        Lower and upper bounds on parameters (not used by ``'odr'``).
+    method : {'curve_fit', 'poisson', 'odr'}
+        Fitting method.
     absolute_sigma : bool, default True
         Treat yerr as absolute standard deviations.
     parameter_names : list of str, optional
         Names used in the report.
+
+    Notes
+    -----
+    For ``'poisson'``, ``chi2`` is Pearson's chi-square, with the variance of
+    each bin equal to its expected count, and ``nll`` is half the likelihood
+    ratio to the saturated model (Baker and Cousins, 1984). With very few
+    expected events per bin the p-value is only approximate. For ``'odr'``,
+    ``chi2`` and the pulls include the x uncertainties, propagated through
+    the slope of the fitted model.
     """
 
     def __init__(
@@ -479,7 +600,24 @@ class Fit:
         if self.xerr is not None and self.xerr.shape != self.x.shape:
             raise ValueError("xerr shape mismatch.")
 
+        if self.method == "poisson":
+            if self.yerr is not None or self.xerr is not None:
+                raise ValueError(
+                    "method='poisson' does not use yerr or xerr: the "
+                    "uncertainties follow from the expected counts."
+                )
+            if not np.all(np.isfinite(self.y)) or np.any(self.y < 0):
+                raise ValueError("method='poisson' requires non-negative counts.")
+        elif self.yerr is not None and not np.all(self.yerr > 0):
+            raise ValueError(
+                "yerr must be strictly positive. To fit counts with empty "
+                "bins, use method='poisson'."
+            )
+        if self.method == "odr" and self.xerr is not None and not np.all(self.xerr > 0):
+            raise ValueError("xerr must be strictly positive.")
+
         self.parameters = self.covariance = self.statistics = self.result = None
+        self.nll = None
 
     def run(self, **kwargs):
         """Execute the fit and return ``self``."""
@@ -496,41 +634,16 @@ class Fit:
                 **kwargs,
             )
 
+        elif self.method == "poisson":
+            self._run_poisson(**kwargs)
+
         elif self.method == "odr":
-            # Try odrpack (future-proof) then fall back to scipy.odr
-            import warnings
-            try:
-                from odrpack import odr_fit as _odrpack_fit
-                _use_odrpack = True
-            except ImportError:
-                _use_odrpack = False
-                with warnings.catch_warnings():
-                    warnings.simplefilter("ignore", DeprecationWarning)
-                    from scipy.odr import ODR, Model as ODRModel, RealData
-
-            if self.p0 is None:
-                raise ValueError("ODR requires p0.")
-
-            def odr_fcn(beta, x):
-                return self.model(x, *beta)
-
-            data = RealData(
-                self.x,
-                self.y,
-                sx=self.xerr,
-                sy=self.yerr,
-            )
-            odr_model = ODRModel(odr_fcn)
-            odr = ODR(data, odr_model, beta0=np.asarray(self.p0, dtype=float))
-            out = odr.run()
-            self.parameters = np.asarray(out.beta, dtype=float)
-            self.covariance = np.asarray(out.cov_beta, dtype=float)
-            self.result = out
+            self._run_odr()
 
         else:
-            raise ValueError("method must be 'curve_fit' or 'odr'.")
+            raise ValueError("method must be 'curve_fit', 'poisson' or 'odr'.")
 
-        errors = self.yerr if self.yerr is not None else np.ones_like(self.y)
+        errors = self._data_errors()
         self.statistics = FitStatistics(
             self.x,
             self.y,
@@ -540,6 +653,165 @@ class Fit:
             parameter_covariance=self.covariance,
         )
         return self
+
+    def _run_odr(self):
+        if self.p0 is None:
+            raise ValueError("ODR requires p0.")
+        p0 = np.asarray(self.p0, dtype=float)
+
+        def odr_fcn(beta, x):
+            return np.asarray(self.model(x, *beta), dtype=float)
+
+        try:
+            from odrpack import odr_fit
+        except ImportError:
+            odr_fit = None
+
+        # Without xerr the x values are exact: both libraries would otherwise
+        # assume an uncertainty of 1 on each of them.
+        if odr_fit is not None:
+            out = odr_fit(
+                lambda x, beta: odr_fcn(beta, x),
+                self.x,
+                self.y,
+                p0,
+                weight_x=None if self.xerr is None else 1.0 / self.xerr**2,
+                weight_y=None if self.yerr is None else 1.0 / self.yerr**2,
+                task="OLS" if self.xerr is None else "explicit-ODR",
+            )
+        else:
+            try:
+                with warnings.catch_warnings():
+                    warnings.simplefilter("ignore", DeprecationWarning)
+                    from scipy.odr import ODR, Model, RealData
+            except ImportError as error:
+                raise ImportError(
+                    "This version of SciPy has no scipy.odr: install odrpack "
+                    "to use method='odr'."
+                ) from error
+            data = RealData(self.x, self.y, sx=self.xerr, sy=self.yerr)
+            odr = ODR(data, Model(odr_fcn), beta0=p0)
+            odr.set_job(fit_type=2 if self.xerr is None else 0)
+            out = odr.run()
+
+        if out.info not in (1, 2, 3):
+            reason = getattr(out, "stopreason", "")
+            if not isinstance(reason, str):
+                reason = "; ".join(reason)
+            warnings.warn(
+                f"ODR fit may not have converged: {reason}",
+                RuntimeWarning, stacklevel=3,
+            )
+        self.parameters = np.asarray(out.beta, dtype=float)
+        self.covariance = np.asarray(out.cov_beta, dtype=float)
+        if not self.absolute_sigma:
+            self.covariance = self.covariance * out.res_var
+        self.result = out
+
+    def _run_poisson(self, **kwargs):
+        from scipy.optimize import least_squares, minimize
+
+        if self.p0 is None:
+            raise ValueError("method='poisson' requires p0.")
+        p0 = np.atleast_1d(np.asarray(self.p0, dtype=float))
+        if not np.all(np.isfinite(self._deviance_residuals(p0))):
+            raise ValueError(
+                "The model must return positive expected counts at p0."
+            )
+        lower, upper = (
+            np.broadcast_to(np.asarray(b, dtype=float), p0.shape) for b in self.bounds
+        )
+        # Work in units of p0, so that parameters may have any scale.
+        scale = np.where(p0 != 0.0, np.abs(p0), 1.0)
+        pairs = list(zip(lower / scale, upper / scale))
+
+        def nll(u):
+            return self._neg_log_likelihood(u * scale)
+
+        # The sum of the squared deviance residuals is twice the NLL.
+        start, converged, message = p0 / scale, False, ""
+        try:
+            result = least_squares(
+                lambda u: self._deviance_residuals(u * scale),
+                start,
+                bounds=(lower / scale, upper / scale),
+                **{"jac": "3-point", "x_scale": "jac", **kwargs},
+            )
+            start, converged, message = result.x, result.success, result.message
+            covariance = _likelihood_covariance(nll, start, pairs)
+        except (ValueError, np.linalg.LinAlgError):
+            if np.any(p0 < lower) or np.any(p0 > upper):
+                raise
+            covariance = None  # the model became negative: use the simplex
+
+        if covariance is None or not converged:
+            simplex = minimize(nll, start, method="Nelder-Mead", bounds=pairs)
+            if simplex.fun <= nll(start):
+                result, start = simplex, simplex.x
+                converged, message = simplex.success, simplex.message
+            covariance = _likelihood_covariance(nll, start, pairs)
+
+        self.result = result
+        self.parameters = start * scale
+        self.nll = self._neg_log_likelihood(self.parameters)
+        if not converged:
+            warnings.warn(
+                f"Poisson fit did not converge: {message}",
+                RuntimeWarning, stacklevel=3,
+            )
+        if covariance is None:
+            self.covariance = None
+            warnings.warn(
+                "Parameter errors are unavailable: the Hessian of the negative "
+                "log-likelihood is not positive definite or a parameter is at "
+                "its bound.",
+                RuntimeWarning, stacklevel=3,
+            )
+        else:
+            self.covariance = covariance * np.outer(scale, scale)
+
+    def _deviance_residuals(self, params):
+        """Signed square roots of the Poisson deviance of each bin.
+
+        NaN where the expected count is negative, or zero with events observed.
+        """
+        n = self.y
+        mu = np.asarray(self.model(self.x, *params), dtype=float)
+        if mu.shape != n.shape:
+            raise ValueError("model(x, *parameters) must match y.shape.")
+        with np.errstate(all="ignore"):
+            log_term = np.where(n > 0, n * np.log(n / mu), 0.0)
+            deviance = 2.0 * (mu - n + log_term)
+            valid = np.isfinite(deviance) & ((mu > 0) | ((mu == 0) & (n == 0)))
+            return np.where(
+                valid, np.sign(n - mu) * np.sqrt(np.maximum(deviance, 0.0)), np.nan
+            )
+
+    def _data_errors(self):
+        """Standard deviations used for the chi-square and the pulls."""
+        if self.method == "poisson":
+            expected = np.asarray(self.model(self.x, *self.parameters), dtype=float)
+            return np.sqrt(np.maximum(expected, 1e-12))
+        errors = self.yerr if self.yerr is not None else np.ones_like(self.y)
+        if self.method == "odr" and self.xerr is not None:
+            step = 1e-2 * self.xerr
+            slope = (
+                np.asarray(self.model(self.x + step, *self.parameters), dtype=float)
+                - np.asarray(self.model(self.x - step, *self.parameters), dtype=float)
+            ) / (2.0 * step)
+            errors = np.hypot(errors, slope * self.xerr)
+        return errors
+
+    def _neg_log_likelihood(self, params):
+        """-ln L up to a constant; half the chi-square for Gaussian errors."""
+        if self.method == "poisson":
+            residuals = self._deviance_residuals(params)
+        else:
+            self._check()
+            expected = np.asarray(self.model(self.x, *params), dtype=float)
+            residuals = (self.y - expected) / self.statistics.data_errors
+        value = 0.5 * float(np.sum(residuals**2))
+        return value if np.isfinite(value) else 1e300
 
     def _check(self):
         if self.statistics is None:
@@ -591,7 +863,10 @@ class Fit:
 
     def report(self):
         self._check()
-        return self.statistics.report(parameter_names=self.parameter_names)
+        report = self.statistics.report(parameter_names=self.parameter_names)
+        if self.method == "poisson":
+            report = f"Poisson likelihood fit (min -ln L = {self.nll:.6g})\n\n{report}"
+        return report
 
 
 # ---------------------------------------------------------------------------
@@ -720,97 +995,6 @@ class UnbinnedFit:
 
         return nll
 
-    def _bound_distance(self, params):
-        """Distance from each parameter to its nearest bound."""
-        distance = np.full(len(params), np.inf)
-        if self.bounds is None:
-            return distance
-        bounds = self.bounds
-        if hasattr(bounds, "lb"):  # scipy.optimize.Bounds
-            bounds = zip(
-                np.broadcast_to(bounds.lb, len(params)),
-                np.broadcast_to(bounds.ub, len(params)),
-            )
-        for i, (lo, hi) in enumerate(bounds):
-            if lo is not None:
-                distance[i] = min(distance[i], params[i] - lo)
-            if hi is not None:
-                distance[i] = min(distance[i], hi - params[i])
-        return np.maximum(distance, 0.0)
-
-    def _hessian_steps(self, params, f0):
-        """Finite-difference steps matched to the curvature of the NLL.
-
-        Each step is tuned until it raises the NLL by about 0.005, i.e. about
-        0.1 standard deviations, whatever the scale of the parameter. Returns
-        ``None`` if no usable step exists within the bounds.
-        """
-        target = 0.005
-        noise = 1e5 * np.finfo(float).eps * max(abs(f0), 1.0)
-        limits = self._bound_distance(params)
-        steps = np.empty(len(params))
-        for i, value in enumerate(params):
-            step = min(1e-4 * abs(value) or 1e-4, limits[i])
-            for _ in range(60):
-                if step <= 0.0 or not np.isfinite(step) or value + step == value:
-                    return None
-                plus = params.copy(); plus[i] += step
-                minus = params.copy(); minus[i] -= step
-                rise = 0.5 * (
-                    self._neg_log_likelihood(plus) + self._neg_log_likelihood(minus)
-                ) - f0
-                if target / 4 <= rise <= target * 4:
-                    break
-                if rise > noise:
-                    factor = float(np.clip(np.sqrt(target / rise), 0.1, 10.0))
-                else:
-                    factor = 10.0
-                if factor > 1.0 and step >= limits[i]:
-                    # The bound prevents a larger step: use it if measurable.
-                    if rise > noise:
-                        break
-                    return None
-                step = min(step * factor, limits[i])
-            else:
-                return None
-            steps[i] = step
-        return steps
-
-    def _covariance(self, params):
-        """Inverse Hessian of the NLL, or ``None`` if it is not reliable."""
-        f0 = self._neg_log_likelihood(params)
-        steps = self._hessian_steps(params, f0)
-        if steps is None:
-            return None
-
-        def shifted(*shifts):
-            point = params.copy()
-            for index, sign in shifts:
-                point[index] += sign * steps[index]
-            return self._neg_log_likelihood(point)
-
-        # Hessian in units of the steps, so that parameters of very different
-        # scales do not spoil the inversion.
-        n = len(params)
-        H = np.empty((n, n))
-        for i in range(n):
-            H[i, i] = shifted((i, 1)) - 2.0 * f0 + shifted((i, -1))
-            for j in range(i + 1, n):
-                H[i, j] = H[j, i] = 0.25 * (
-                    shifted((i, 1), (j, 1)) - shifted((i, 1), (j, -1))
-                    - shifted((i, -1), (j, 1)) + shifted((i, -1), (j, -1))
-                )
-        if not np.all(np.isfinite(H)):
-            return None
-        try:
-            np.linalg.cholesky(H)  # fails unless positive definite
-            cov = np.linalg.inv(H) * np.outer(steps, steps)
-        except np.linalg.LinAlgError:
-            return None
-        if not np.all(np.isfinite(cov)) or np.any(np.diag(cov) <= 0.0):
-            return None
-        return cov
-
     # ------------------------------------------------------------------
     # Public API
     # ------------------------------------------------------------------
@@ -841,7 +1025,9 @@ class UnbinnedFit:
                 RuntimeWarning, stacklevel=2,
             )
 
-        self.covariance = self._covariance(self.parameters)
+        self.covariance = _likelihood_covariance(
+            self._neg_log_likelihood, self.parameters, self.bounds
+        )
         if self.covariance is None:
             self.errors = None
             warnings.warn(
