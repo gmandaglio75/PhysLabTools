@@ -17,7 +17,7 @@ from importlib.metadata import PackageNotFoundError, version
 try:
     __version__ = version("physanalysis")
 except PackageNotFoundError:
-    __version__ = "0.4.0"
+    __version__ = "0.5.0"
 
 # --- Core (unchanged from 0.3.0) ---
 from .random import GetRandom, GetRandom2D
@@ -51,6 +51,13 @@ from .interval import (
 )
 from .systematics import SystematicBand, SystematicVariation, MorphedTemplate
 
+# --- New in 0.5.0 ---
+from .function import (
+    Function1D, FunctionType, gaus, expo, pol, pol0, pol1, pol2, pol3,
+    breit_wigner, crystal_ball,
+)
+from .histogram_fit import HistogramFit
+
 __all__ = [
     "__version__",
     # Random
@@ -82,4 +89,7 @@ __all__ = [
     "delta_nll_scan", "profile_likelihood_interval",
     "profile_interval_from_fit", "likelihood_ratio_test", "feldman_cousins",
     "SystematicBand", "SystematicVariation", "MorphedTemplate",
+    # --- 0.5.0 ---
+    "Function1D", "FunctionType", "HistogramFit", "gaus", "expo", "pol",
+    "pol0", "pol1", "pol2", "pol3", "breit_wigner", "crystal_ball",
 ]

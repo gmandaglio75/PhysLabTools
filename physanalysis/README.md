@@ -41,6 +41,64 @@ fit.run()
 print(fit.report())
 ```
 
+## Working as in ROOT
+
+Histograms and functions have methods with the names used in ROOT, as
+shortcuts for the classes of the package. `Draw` also needs `physcanvas`.
+
+```python
+import numpy as np
+from physanalysis import Histogram1D, gaus, pol1
+
+rng = np.random.default_rng(1)
+data = np.concatenate([rng.normal(5, 0.3, 400), rng.uniform(0, 10, 1500)])
+h = Histogram1D(data, bins=50, range=(0, 10))
+
+peak = h.Fit(gaus, 4.4, 5.6)                      # automatic starting values
+fit = h.Fit(gaus + pol1, p0=[50, 5, 0.4, 30, 0])  # signal and background
+print(fit.report())
+
+signal = fit.function.component("gaus")
+width = h.widths[0]
+print(f"{signal.Integral() / width:.0f} +/- {signal.IntegralError() / width:.0f} events")
+
+ax = h.Draw("E")                                  # data and last fit
+ax.set_xlabel("mass [GeV]")                       # a Matplotlib axes
+```
+
+| Method | `Histogram1D` | `Function1D` |
+|---|---|---|
+| `Draw(option)` | yes | yes |
+| `Fit(function, xmin, xmax)` | yes | |
+| `Eval(x)` | `Interpolate(x)` | yes |
+| `Integral(a, b)` | yes | yes, and `IntegralError(a, b)` |
+| `GetCumulative()` | yes | yes |
+| `GetRandom(n)` | yes | yes |
+| `SetParameters`, `FixParameter`, `SetParLimits` | | yes |
+
+`gaus`, `expo`, `pol0` to `pol3`, `pol(n)`, `breit_wigner` and `crystal_ball`
+are ready to use. To keep a function or constrain its parameters, create it
+with an interval; a Python function works too:
+
+```python
+from physanalysis import Function1D
+
+f = gaus(4, 6)
+f.FixParameter("Sigma", 0.3)
+h.Fit(f, 4, 6)                                    # updates f
+print(f.GetParameter("Mean"), f.Eval(5.0))
+
+line = Function1D(lambda x, a, b: a * x + b, 0, 10, [2, 1])
+```
+
+Differences from ROOT:
+
+- `Fit` uses the **Poisson likelihood** for unweighted histograms, ROOT the
+  chi-square without the empty bins. Use `method="chi2"` to do the same.
+- Functions are averaged over each bin, as with option `"I"` of ROOT.
+- The limits of `Histogram1D.Integral` are values of x, not bin numbers.
+- In scripts, call `matplotlib.pyplot.show()` to display the plots.
+
 ## Fitting histograms with few events
 
 A chi-square fit is biased when bins contain few events. Fit the counts with
@@ -49,13 +107,17 @@ the Poisson likelihood instead, and keep the empty bins:
 ```python
 from physanalysis import Fit
 
-def peak(x, n, mu, sigma):  # expected events in each bin
-    return n * hist.widths * gauss(x, mu, sigma) / (sigma * np.sqrt(2 * np.pi))
+few = Histogram1D(rng.exponential(2.0, 40), bins=20, range=(0, 10))
 
-fit = Fit(peak, hist.centers, hist.counts, p0=[1800, 1.8, 0.6], method="poisson")
+def decay(t, n, tau):  # expected events in each bin
+    return n * few.widths / tau * np.exp(-t / tau)
+
+fit = Fit(decay, few.centers, few.counts, p0=[40, 1.5], method="poisson")
 fit.run()
 print(fit.report())
 ```
+
+`Histogram1D.Fit` does this by default.
 
 Weighted histograms are not Poisson distributed: use the default chi-square
 fit with their errors. To include uncertainties on x, use `method="odr"`. It

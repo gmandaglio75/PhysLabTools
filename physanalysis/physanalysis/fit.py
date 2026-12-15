@@ -1,4 +1,4 @@
-"""Binned and unbinned fitting for physanalysis 0.3.0.
+"""Binned and unbinned fitting.
 
 Classes
 -------
@@ -552,7 +552,9 @@ class Fit:
     bounds : pair of array-like, optional
         Lower and upper bounds on parameters (not used by ``'odr'``).
     method : {'curve_fit', 'poisson', 'odr'}
-        Fitting method.
+        Fitting method. ``'chi2'`` is accepted as a synonym of ``'curve_fit'``.
+    fixed : sequence of int or str, optional
+        Indices or names of parameters kept constant at their ``p0`` value.
     absolute_sigma : bool, default True
         Treat yerr as absolute standard deviations.
     parameter_names : list of str, optional
@@ -581,6 +583,7 @@ class Fit:
         method="curve_fit",
         absolute_sigma=True,
         parameter_names=None,
+        fixed=(),
     ):
         self.model = model
         self.x = np.asarray(x, dtype=float)
@@ -589,7 +592,7 @@ class Fit:
         self.xerr = None if xerr is None else np.asarray(xerr, dtype=float)
         self.p0 = p0
         self.bounds = bounds
-        self.method = method
+        self.method = "curve_fit" if method == "chi2" else method
         self.absolute_sigma = absolute_sigma
         self.parameter_names = parameter_names
 
@@ -616,23 +619,89 @@ class Fit:
         if self.method == "odr" and self.xerr is not None and not np.all(self.xerr > 0):
             raise ValueError("xerr must be strictly positive.")
 
+        self._free = self._free_parameters(fixed)
         self.parameters = self.covariance = self.statistics = self.result = None
         self.nll = None
+
+    def _free_parameters(self, fixed):
+        """Mask of the free parameters, or ``None`` when all of them are free."""
+        if isinstance(fixed, (int, np.integer, str)):
+            fixed = [fixed]
+        fixed = list(fixed)
+        if not fixed:
+            return None
+        if self.p0 is None:
+            raise ValueError("Fixed parameters require p0.")
+        p0 = np.atleast_1d(np.asarray(self.p0, dtype=float))
+        free = np.ones(p0.size, dtype=bool)
+        for parameter in fixed:
+            if isinstance(parameter, str):
+                if parameter not in (self.parameter_names or []):
+                    raise ValueError(f"Unknown parameter name: {parameter!r}.")
+                parameter = list(self.parameter_names).index(parameter)
+            if not -p0.size <= parameter < p0.size:
+                raise ValueError(f"Parameter index {parameter} is out of range.")
+            free[parameter] = False
+        if not np.any(free):
+            raise ValueError("At least one parameter must be free.")
+        # Equal bounds also keep them constant in likelihood scans of this fit.
+        lower, upper = (
+            np.broadcast_to(np.asarray(b, dtype=float), p0.shape) for b in self.bounds
+        )
+        self.bounds = (np.where(free, lower, p0), np.where(free, upper, p0))
+        return free
+
+    def _expand(self, values):
+        """Full parameter vector from the values of the free parameters."""
+        if self._free is None:
+            return np.asarray(values, dtype=float)
+        full = np.array(self.p0, dtype=float)
+        full[self._free] = values
+        return full
+
+    def _select(self, values):
+        """Entries of ``values`` that belong to the free parameters."""
+        return values if self._free is None else values[self._free]
+
+    def _store(self, values, covariance):
+        """Store the result for the free parameters; fixed ones have no error."""
+        self.parameters = self._expand(values)
+        self.covariance = covariance
+        if self._free is not None and covariance is not None:
+            full = np.zeros((self._free.size, self._free.size))
+            full[np.ix_(self._free, self._free)] = covariance
+            self.covariance = full
+
+    def _predict(self, params):
+        """Model prediction for each data point."""
+        return np.asarray(self.model(self.x, *params), dtype=float)
+
+    def _statistics_model(self):
+        """Callable ``model(x, *parameters)`` used by the fit statistics."""
+        return self.model
 
     def run(self, **kwargs):
         """Execute the fit and return ``self``."""
         if self.method in {"curve_fit", "least_squares"}:
             from scipy.optimize import curve_fit
-            self.parameters, self.covariance = curve_fit(
-                self.model,
+            model, p0, bounds = self.model, self.p0, self.bounds
+            if p0 is not None:
+                def model(_, *values):
+                    return self._predict(self._expand(values))
+
+                p0 = self._select(np.atleast_1d(np.asarray(p0, dtype=float)))
+            if self._free is not None:
+                bounds = tuple(self._select(b) for b in bounds)
+            self._store(*curve_fit(
+                model,
                 self.x,
                 self.y,
-                p0=self.p0,
+                p0=p0,
                 sigma=self.yerr,
                 absolute_sigma=self.absolute_sigma,
-                bounds=self.bounds,
+                bounds=bounds,
                 **kwargs,
-            )
+            ))
 
         elif self.method == "poisson":
             self._run_poisson(**kwargs)
@@ -647,8 +716,9 @@ class Fit:
         self.statistics = FitStatistics(
             self.x,
             self.y,
-            self.model,
+            self._statistics_model(),
             self.parameters,
+            n_parameters=None if self._free is None else int(np.sum(self._free)),
             data_errors=errors,
             parameter_covariance=self.covariance,
         )
@@ -657,10 +727,10 @@ class Fit:
     def _run_odr(self):
         if self.p0 is None:
             raise ValueError("ODR requires p0.")
-        p0 = np.asarray(self.p0, dtype=float)
+        p0 = self._select(np.atleast_1d(np.asarray(self.p0, dtype=float)))
 
         def odr_fcn(beta, x):
-            return np.asarray(self.model(x, *beta), dtype=float)
+            return np.asarray(self.model(x, *self._expand(beta)), dtype=float)
 
         try:
             from odrpack import odr_fit
@@ -702,10 +772,10 @@ class Fit:
                 f"ODR fit may not have converged: {reason}",
                 RuntimeWarning, stacklevel=3,
             )
-        self.parameters = np.asarray(out.beta, dtype=float)
-        self.covariance = np.asarray(out.cov_beta, dtype=float)
+        covariance = np.asarray(out.cov_beta, dtype=float)
         if not self.absolute_sigma:
-            self.covariance = self.covariance * out.res_var
+            covariance = covariance * out.res_var
+        self._store(out.beta, covariance)
         self.result = out
 
     def _run_poisson(self, **kwargs):
@@ -719,20 +789,22 @@ class Fit:
                 "The model must return positive expected counts at p0."
             )
         lower, upper = (
-            np.broadcast_to(np.asarray(b, dtype=float), p0.shape) for b in self.bounds
+            self._select(np.broadcast_to(np.asarray(b, dtype=float), p0.shape))
+            for b in self.bounds
         )
+        p0 = self._select(p0)
         # Work in units of p0, so that parameters may have any scale.
         scale = np.where(p0 != 0.0, np.abs(p0), 1.0)
         pairs = list(zip(lower / scale, upper / scale))
 
         def nll(u):
-            return self._neg_log_likelihood(u * scale)
+            return self._neg_log_likelihood(self._expand(u * scale))
 
         # The sum of the squared deviance residuals is twice the NLL.
         start, converged, message = p0 / scale, False, ""
         try:
             result = least_squares(
-                lambda u: self._deviance_residuals(u * scale),
+                lambda u: self._deviance_residuals(self._expand(u * scale)),
                 start,
                 bounds=(lower / scale, upper / scale),
                 **{"jac": "3-point", "x_scale": "jac", **kwargs},
@@ -752,7 +824,9 @@ class Fit:
             covariance = _likelihood_covariance(nll, start, pairs)
 
         self.result = result
-        self.parameters = start * scale
+        if covariance is not None:
+            covariance = covariance * np.outer(scale, scale)
+        self._store(start * scale, covariance)
         self.nll = self._neg_log_likelihood(self.parameters)
         if not converged:
             warnings.warn(
@@ -760,15 +834,12 @@ class Fit:
                 RuntimeWarning, stacklevel=3,
             )
         if covariance is None:
-            self.covariance = None
             warnings.warn(
                 "Parameter errors are unavailable: the Hessian of the negative "
                 "log-likelihood is not positive definite or a parameter is at "
                 "its bound.",
                 RuntimeWarning, stacklevel=3,
             )
-        else:
-            self.covariance = covariance * np.outer(scale, scale)
 
     def _deviance_residuals(self, params):
         """Signed square roots of the Poisson deviance of each bin.
@@ -776,7 +847,7 @@ class Fit:
         NaN where the expected count is negative, or zero with events observed.
         """
         n = self.y
-        mu = np.asarray(self.model(self.x, *params), dtype=float)
+        mu = self._predict(params)
         if mu.shape != n.shape:
             raise ValueError("model(x, *parameters) must match y.shape.")
         with np.errstate(all="ignore"):
@@ -790,7 +861,7 @@ class Fit:
     def _data_errors(self):
         """Standard deviations used for the chi-square and the pulls."""
         if self.method == "poisson":
-            expected = np.asarray(self.model(self.x, *self.parameters), dtype=float)
+            expected = self._predict(self.parameters)
             return np.sqrt(np.maximum(expected, 1e-12))
         errors = self.yerr if self.yerr is not None else np.ones_like(self.y)
         if self.method == "odr" and self.xerr is not None:
@@ -808,7 +879,7 @@ class Fit:
             residuals = self._deviance_residuals(params)
         else:
             self._check()
-            expected = np.asarray(self.model(self.x, *params), dtype=float)
+            expected = self._predict(params)
             residuals = (self.y - expected) / self.statistics.data_errors
         value = 0.5 * float(np.sum(residuals**2))
         return value if np.isfinite(value) else 1e300
@@ -863,10 +934,21 @@ class Fit:
 
     def report(self):
         self._check()
-        report = self.statistics.report(parameter_names=self.parameter_names)
+        names = self.parameter_names
+        if self._free is not None:
+            names = names or [f"p{i}" for i in range(self._free.size)]
+            names = [
+                name if free else f"{name} (fixed)"
+                for name, free in zip(names, self._free)
+            ]
+        report = self.statistics.report(parameter_names=names)
+        header = self._report_header()
+        return f"{header}\n\n{report}" if header else report
+
+    def _report_header(self):
         if self.method == "poisson":
-            report = f"Poisson likelihood fit (min -ln L = {self.nll:.6g})\n\n{report}"
-        return report
+            return f"Poisson likelihood fit (min -ln L = {self.nll:.6g})"
+        return ""
 
 
 # ---------------------------------------------------------------------------

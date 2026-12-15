@@ -483,6 +483,114 @@ class Histogram1D:
             return 0
         return max(0, int(round(self._entries)))
 
+    # --- Methods named after ROOT's TH1 -----------------------------------
+
+    def Fit(self, function, xmin=None, xmax=None, *, p0=None, method="auto"):
+        """Fit a function to the histogram and return the result.
+
+        The function gives the expected content of a bin, so that it can be
+        drawn over the histogram; it is averaged over each bin (option ``"I"``
+        of ROOT).
+
+        Parameters
+        ----------
+        function : FunctionType, Function1D or callable
+            For example ``gaus``, or ``gaus + pol1``. A :class:`Function1D` is
+            updated with the fitted parameters; its limits and fixed
+            parameters are respected. A callable ``f(x, *parameters)`` needs
+            ``p0``.
+        xmin, xmax : float, optional
+            Use only the bins with their center in this range.
+        p0 : sequence, optional
+            Starting values. Ready-made functions can estimate them.
+        method : {'auto', 'poisson', 'chi2'}
+            ``'auto'`` uses the Poisson likelihood for unweighted histograms
+            and the chi-square for weighted ones. **ROOT always uses the
+            chi-square by default**, without the empty bins, as
+            ``method='chi2'`` does here.
+
+        Returns
+        -------
+        HistogramFit
+            With ``parameters``, ``errors``, ``chi2``, ``report()`` and the
+            fitted ``function``.
+        """
+        from .histogram_fit import HistogramFit
+
+        fit = HistogramFit(self, function, xmin=xmin, xmax=xmax, p0=p0, method=method).run()
+        drawn = fit.function.copy()
+        drawn.xmin, drawn.xmax = fit.range
+        self._fitted = (drawn, self.counts.copy(), self.edges.copy())
+        return fit
+
+    def Draw(self, option="", *, ax=None, color=None, label=None, fit=True):
+        """Draw the histogram and return the Matplotlib axes.
+
+        Options can be combined: ``"HIST"`` outline (default), ``"F"`` filled,
+        ``"E"`` points with errors, ``"same"`` to add to the current plot. The
+        function of the last :meth:`Fit` is also drawn, unless ``fit=False``
+        or the histogram has changed. Requires ``physcanvas``.
+        """
+        from ._draw import draw_histogram
+
+        function = None
+        if fit and getattr(self, "_fitted", None) is not None:
+            fitted, counts, edges = self._fitted
+            if np.array_equal(counts, self.counts) and np.array_equal(edges, self.edges):
+                function = fitted
+        return draw_histogram(self, option, ax, color, label, function)
+
+    def Interpolate(self, x):
+        """Linear interpolation between bin centers, constant beyond them."""
+        values = np.interp(x, self.centers, self.counts)
+        return float(values) if np.ndim(values) == 0 else values
+
+    def Integral(self, xmin=None, xmax=None, *, width=False):
+        """Content between ``xmin`` and ``xmax``, without flow bins.
+
+        Unlike in ROOT, the limits are values of x, not bin numbers. A bin cut
+        by a limit contributes in proportion. ``width=True`` multiplies each
+        content by the bin width.
+        """
+        low = self.edges[0] if xmin is None else float(xmin)
+        high = self.edges[-1] if xmax is None else float(xmax)
+        if not high >= low:
+            raise ValueError("Require xmin <= xmax.")
+        overlap = np.minimum(self.edges[1:], high) - np.maximum(self.edges[:-1], low)
+        overlap = np.clip(overlap, 0.0, None)
+        return float(np.sum(self.counts * (overlap if width else overlap / self.widths)))
+
+    def GetCumulative(self, forward=True, *, normalize=False):
+        """Histogram of the running sum, from the left or (``forward=False``) the right.
+
+        Flow bins are not included. With ``normalize=True`` the sum reaches 1.
+        The errors of different bins are correlated.
+        """
+        step = 1 if forward else -1
+        counts = np.cumsum(self.counts[::step])[::step]
+        sumw2 = np.cumsum(self.sumw2[::step])[::step]
+        if normalize:
+            if not self.sumw > 0:
+                raise ValueError("Cannot normalize an empty or non-positive histogram.")
+            counts, sumw2 = counts / self.sumw, sumw2 / self.sumw**2
+        return Histogram1D(
+            counts=counts, edges=self.edges, sumw2=sumw2, entries=self._integer_entries()
+        )
+
+    def GetRandom(self, size=None, *, rng=None):
+        """Random numbers distributed like the histogram, uniform within bins.
+
+        Returns one float, or an array when ``size`` is given. ``rng`` is a
+        seed or a ``numpy.random.Generator``; pass a generator to obtain new
+        numbers at each call.
+        """
+        if not np.all(self.counts >= 0) or not self.sumw > 0:
+            raise ValueError("GetRandom requires non-negative counts and a positive sum.")
+        rng = np.random.default_rng(rng)
+        bins = rng.choice(self.n_bins, size=size, p=self.counts / self.sumw)
+        values = self.edges[bins] + self.widths[bins] * rng.random(size)
+        return float(values) if size is None else values
+
     def __repr__(self):
         return (
             "Histogram1D("
