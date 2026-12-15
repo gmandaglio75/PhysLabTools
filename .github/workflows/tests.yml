@@ -1,0 +1,99 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  MPLBACKEND: Agg
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  tests:
+    name: Python ${{ matrix.python }} on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest]
+        python: ["3.9", "3.11", "3.13"]
+        include:
+          - os: macos-latest
+            python: "3.13"
+          - os: windows-latest
+            python: "3.13"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m pip install "./physlab[root,dev]" "./physplot[dev,html,gif,notebook]"
+      - name: Test physlab
+        working-directory: physlab
+        run: python -m pytest -rs | tee ../physlab.log
+      - name: Test physplot
+        working-directory: physplot
+        run: python -m pytest -rs | tee ../physplot.log
+      - name: Check that no test was skipped
+        run: |
+          if grep -E "[0-9]+ skipped" physlab.log physplot.log; then
+            echo "::error::Some tests were skipped; all optional dependencies should be installed here."
+            exit 1
+          fi
+
+  minimum-versions:
+    name: Minimum dependency versions
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.9"
+      - run: >
+          python -m pip install "./physlab[root,dev]" "./physplot[dev]"
+          "numpy==1.23.*" "scipy==1.12.*" "matplotlib==3.6.*" "uproot==5.0.*"
+      - run: python -m pytest -rs
+        working-directory: physlab
+      - run: python -m pytest -rs
+        working-directory: physplot
+
+  independence:
+    name: ${{ matrix.package }} on its own
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        package: [physlab, physplot]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - run: python -m pip install ./${{ matrix.package }}
+      - name: Import without the other package
+        working-directory: ${{ runner.temp }}
+        run: |
+          python - <<'PY'
+          import importlib, importlib.util, pkgutil
+          package = importlib.import_module("${{ matrix.package }}")
+          for module in pkgutil.iter_modules(package.__path__):
+              importlib.import_module(f"{package.__name__}.{module.name}")
+          other = {"physlab": "physplot", "physplot": "physlab"}[package.__name__]
+          assert importlib.util.find_spec(other) is None
+          print(package.__name__, package.__version__, "works without", other)
+          PY

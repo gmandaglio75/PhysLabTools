@@ -1,5 +1,7 @@
 # physkit
 
+[![Tests](https://github.com/gmandaglio75/physkit/actions/workflows/tests.yml/badge.svg)](https://github.com/gmandaglio75/physkit/actions/workflows/tests.yml)
+
 Python tools for physics analysis and plotting. This repository contains two
 independent packages, each of which can be installed and used on its own:
 
@@ -20,6 +22,11 @@ pip install ./physlab      # analysis only
 pip install ./physplot     # plotting only
 pip install ./physlab ./physplot   # both
 ```
+
+Install from this repository: the packages named `physkit`, `physlab` and
+`physplot` on PyPI are unrelated projects by other authors. For the same
+reason, install `physlab` before using the `physlab` or `all` extras of
+`physplot`.
 
 ## Tests
 
