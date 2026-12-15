@@ -32,4 +32,4 @@ With both packages and `pytest` installed:
 
 ## License
 
-MIT, as declared in each package's `pyproject.toml`.
+MIT, see [LICENSE](LICENSE).

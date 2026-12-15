@@ -17,6 +17,9 @@ import numpy as np
 from scipy.stats import chi2 as chi2_distribution
 from scipy.stats import norm
 
+# np.trapezoid was added in NumPy 2.0; older versions call it np.trapz.
+_trapezoid = np.trapezoid if hasattr(np, "trapezoid") else np.trapz
+
 
 # ---------------------------------------------------------------------------
 # FitStatistics — unchanged public API, minor internal clean-up
@@ -689,7 +692,7 @@ class UnbinnedFit:
         """Numerical integral of pdf(x, *params) over [xmin, xmax]."""
         xs = np.linspace(self.xmin, self.xmax, self.n_norm)
         ys = np.asarray(self.pdf(xs, *params), dtype=float)
-        return float(np.trapezoid(ys, xs))
+        return float(_trapezoid(ys, xs))
 
     def _neg_log_likelihood(self, params):
         pdf_values = np.asarray(self.pdf(self.data, *params), dtype=float)
