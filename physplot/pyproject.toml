@@ -1,0 +1,37 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "physplot"
+version = "0.3.0"
+description = "ROOT-inspired physics plotting on top of Matplotlib"
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+keywords = ["physics", "HEP", "plot", "histogram", "ROOT", "matplotlib"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "License :: OSI Approved :: MIT License",
+    "Topic :: Scientific/Engineering :: Physics",
+    "Topic :: Scientific/Engineering :: Visualization",
+]
+dependencies = [
+    "numpy>=1.23",
+    "matplotlib>=3.6",
+]
+
+[project.optional-dependencies]
+physlab  = ["physlab>=0.4.0"]
+html     = ["mpld3>=0.5"]
+gif      = ["Pillow>=9.0"]
+notebook = ["ipywidgets>=8.0"]
+dev      = ["pytest>=7", "pytest-cov>=4", "matplotlib>=3.6"]
+all      = ["physlab>=0.4.0", "mpld3>=0.5", "Pillow>=9.0", "ipywidgets>=8.0"]
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["physplot*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
