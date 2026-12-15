@@ -41,6 +41,30 @@ fit.run()
 print(fit.report())
 ```
 
+## ROOT files
+
+With the optional `root` dependencies (`pip install "./physlab[root]"`),
+histograms and events can be exchanged with ROOT:
+
+```python
+import numpy as np
+from physlab import Events, Histogram1D
+from physlab.io import histogram_from_root, histogram_to_root
+
+mass = np.random.default_rng(0).normal(5.28, 0.03, 1000)
+histogram_to_root(Histogram1D(mass, bins=50, range=(5.1, 5.5)), "hist.root", "mass")
+hist = histogram_from_root("hist.root", "mass")
+
+events = Events({"mass": mass})
+events.save_root("events.root")                          # TTree (default)
+events.save_root("events_new.root", format="rntuple")    # RNTuple
+events = Events.load_root("events_new.root")             # detects the format
+```
+
+RNTuple is the successor of TTree. Writing it requires uproot 5.6 or later;
+reading files produced by recent ROOT versions may require uproot 5.7, which
+needs Python 3.10 or later.
+
 ## License
 
 MIT, see [LICENSE](LICENSE).

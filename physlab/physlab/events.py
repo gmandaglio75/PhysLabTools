@@ -8,6 +8,8 @@ from pathlib import Path
 
 import numpy as np
 
+from ._root import check_format, read_table, write_table
+
 
 class Events:
     """
@@ -445,7 +447,7 @@ class Events:
 
         return uproot
 
-    def save_root(self, filename, *, tree_name="events"):
+    def save_root(self, filename, *, tree_name="events", format="ttree"):
         """
         Save events to a ROOT file using uproot.
 
@@ -459,8 +461,13 @@ class Events:
 
         tree_name : str, default="events"
             Name of the ROOT event tree.
+
+        format : {"ttree", "rntuple"}, default="ttree"
+            Storage format. RNTuple is the successor of TTree; it needs a
+            recent ROOT and is not readable as a TTree.
         """
 
+        format = check_format(format)
         uproot = self._import_uproot()
 
         filename = Path(filename)
@@ -486,18 +493,25 @@ class Events:
         with uproot.recreate(filename) as root_file:
 
             if self._data:
-                root_file[tree_name] = self._data
+                write_table(root_file, tree_name, self._data, format)
 
             # Store metadata outside the event tree.
-            root_file[self._ROOT_METADATA_TREE] = {
-                self._ROOT_METADATA_BRANCH:
-                    np.asarray([metadata_json])
-            }
+            write_table(
+                root_file,
+                self._ROOT_METADATA_TREE,
+                {
+                    self._ROOT_METADATA_BRANCH:
+                        np.asarray([metadata_json])
+                },
+                format,
+            )
 
     @classmethod
     def load_root(cls, filename, *, tree_name="events"):
         """
         Load an Events object from a ROOT file.
+
+        TTree and RNTuple are both supported and recognized automatically.
 
         Parameters
         ----------
@@ -532,15 +546,7 @@ class Events:
 
             tree = root_file[tree_name]
 
-            arrays = tree.arrays(
-                library="np"
-            )
-
-            data = {
-                name: np.asarray(values)
-                for name, values
-                in arrays.items()
-            }
+            data = read_table(tree)
 
             metadata = {}
 
@@ -550,9 +556,9 @@ class Events:
                     cls._ROOT_METADATA_TREE
                 ]
 
-                metadata_array = metadata_tree[
+                metadata_array = read_table(metadata_tree)[
                     cls._ROOT_METADATA_BRANCH
-                ].array(library="np")
+                ]
 
                 if len(metadata_array) > 0:
 

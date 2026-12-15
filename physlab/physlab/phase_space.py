@@ -7,6 +7,7 @@ ROOT TGenPhaseSpace, with four-vectors ordered as (E, px, py, pz).
 from __future__ import annotations
 
 import numpy as np
+from ._root import check_format, read_table, write_table
 from .events import Events
 
 from .vectors import beta, boost, mass, mass2
@@ -351,7 +352,7 @@ class GenPhaseSpace:
     # Convenient explicit alias.
     GenerateUnweighted = generate_unweighted
 
-    def save(self, filename, events, weights=None, *, tree_name="Events", compressed=False):
+    def save(self, filename, events, weights=None, *, tree_name="Events", compressed=False, format="ttree"):
         """Save generated events to NPZ or ROOT according to filename suffix.
 
         Parameters
@@ -366,7 +367,10 @@ class GenPhaseSpace:
             ROOT tree name; ignored for NPZ.
         compressed : bool, default False
             For NPZ, use ``np.savez_compressed`` when True.
+        format : {"ttree", "rntuple"}, default "ttree"
+            ROOT storage format; ignored for NPZ.
         """
+        format = check_format(format)
         self._require_configuration()
         from pathlib import Path
 
@@ -432,8 +436,8 @@ class GenPhaseSpace:
                 metadata[f"mass_{particle}"] = np.asarray([daughter_mass], dtype=float)
 
             with uproot.recreate(filename) as root_file:
-                root_file[tree_name] = branches
-                root_file[f"{tree_name}_metadata"] = metadata
+                write_table(root_file, tree_name, branches, format)
+                write_table(root_file, f"{tree_name}_metadata", metadata, format)
             return filename
 
         raise ValueError("filename must end in '.npz' or '.root'.")
@@ -474,11 +478,10 @@ class GenPhaseSpace:
                 raise ImportError("Loading ROOT files requires uproot.") from error
 
             with uproot.open(filename) as root_file:
-                meta_tree = root_file[f"{tree_name}_metadata"]
-                meta = meta_tree.arrays(library="np")
+                meta = read_table(root_file[f"{tree_name}_metadata"])
                 n_particles = int(meta["n_particles"][0])
                 tree = root_file[tree_name]
-                arrays = tree.arrays(library="np")
+                arrays = read_table(tree)
                 n_events = tree.num_entries
                 events = np.empty((n_events, n_particles, 4), dtype=float)
                 labels = ("E", "px", "py", "pz")
@@ -518,8 +521,9 @@ class GenPhaseSpace:
         compression_level=4,
         progress=False,
         overwrite=True,
+        format="ttree",
     ):
-        """Generate events in batches and write them directly to a ROOT TTree.
+        """Generate events in batches and write them directly to a ROOT file.
 
         Only one batch is held in memory. The output tree contains scalar
         branches ``p0_E``, ``p0_px``, ..., and ``weight`` for weighted samples.
@@ -535,7 +539,7 @@ class GenPhaseSpace:
         batch_size : int, default 100000
             Number of final events generated and appended per batch.
         tree_name : str, default "Events"
-            Name of the output TTree.
+            Name of the output TTree or RNTuple.
         unweighted : bool, default False
             Generate accept-reject events with equal unit weight.
         matrix_element : callable, optional
@@ -554,6 +558,8 @@ class GenPhaseSpace:
             ``progress(written, size)``.
         overwrite : bool, default True
             If False, refuse to replace an existing file.
+        format : {"ttree", "rntuple"}, default "ttree"
+            ROOT storage format of the events and metadata.
 
         Returns
         -------
@@ -561,6 +567,7 @@ class GenPhaseSpace:
             Path of the completed ROOT file.
         """
         self._require_configuration()
+        format = check_format(format)
         from pathlib import Path
 
         try:
@@ -611,14 +618,6 @@ class GenPhaseSpace:
         compressor = None if compressors[key] is None else compressors[key](compression_level)
 
         labels = ("E", "px", "py", "pz")
-        branch_types = {
-            f"p{particle}_{label}": np.dtype("float64")
-            for particle in range(self.masses.size)
-            for label in labels
-        }
-        if not unweighted:
-            branch_types["weight"] = np.dtype("float64")
-
         metadata = {
             "parent_E": np.asarray([self.parent[0]], dtype=np.float64),
             "parent_px": np.asarray([self.parent[1]], dtype=np.float64),
@@ -634,9 +633,7 @@ class GenPhaseSpace:
 
         written = 0
         with uproot.recreate(filename, compression=compressor) as root_file:
-            root_file.mktree(tree_name, branch_types)
-            tree = root_file[tree_name]
-            root_file[f"{tree_name}_metadata"] = metadata
+            tree = None
 
             while written < size:
                 current_size = min(int(batch_size), size - written)
@@ -664,7 +661,10 @@ class GenPhaseSpace:
                 if weights is not None:
                     branches["weight"] = np.ascontiguousarray(weights, dtype=np.float64)
 
-                tree.extend(branches)
+                if tree is None:
+                    tree = write_table(root_file, tree_name, branches, format)
+                else:
+                    tree.extend(branches)
                 written += current_size
 
                 if callable(progress):
@@ -672,6 +672,8 @@ class GenPhaseSpace:
                 elif progress:
                     percentage = 100.0 * written / size
                     print(f"Written {written}/{size} events ({percentage:.1f}%)")
+
+            write_table(root_file, f"{tree_name}_metadata", metadata, format)
 
         return filename
 
