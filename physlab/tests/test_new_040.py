@@ -153,12 +153,11 @@ class TestFeldmanCousins:
         assert 2.0 < hi < 3.5  # FC 90% CL upper limit for n=0 is ~2.44
 
     def test_known_result_n5_b2(self):
-        # FC table value for n=5, b=2: 90% CL [0.0, 5.92] approximately
+        # Published table: n=5, b=2 at 90% CL gives [0.43, 7.99]
         from physlab.interval import feldman_cousins
         lo, hi = feldman_cousins(5, 2.0, confidence_level=0.9)
-        assert lo >= 0.0
-        assert hi > lo
-        assert hi < 15.0
+        assert lo == pytest.approx(0.43, abs=0.01)
+        assert hi == pytest.approx(7.99, abs=0.01)
 
     def test_large_n_approaches_gaussian(self):
         from physlab.interval import feldman_cousins
