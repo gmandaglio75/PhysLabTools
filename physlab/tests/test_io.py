@@ -98,3 +98,23 @@ def test_generate_to_file_no_overwrite(tmp_path):
     gen.generate_to_file(10, filename, batch_size=5)
     with pytest.raises(FileExistsError):
         gen.generate_to_file(10, filename, batch_size=5, overwrite=False)
+
+
+def test_npz_preserves_flow(tmp_path):
+    from physlab import Histogram1D
+    from physlab.io import load_histogram, save_histogram
+    h = Histogram1D([-5.0, 0.5, 1.5, 9.0, 9.0], bins=2, range=(0, 2),
+                    weights=[2.0, 1.0, 1.0, 0.5, 1.5])
+    save_histogram(h, tmp_path / "h.npz")
+    back = load_histogram(tmp_path / "h.npz")
+    for name in ("underflow", "overflow", "underflow_error", "overflow_error",
+                 "underflow_entries", "overflow_entries", "entries", "total_entries"):
+        assert getattr(back, name) == getattr(h, name), name
+
+
+def test_npz_without_flow_still_loads(tmp_path):
+    from physlab.io import load_histogram
+    np.savez(tmp_path / "old.npz", counts=[1.0, 2.0], edges=[0.0, 1.0, 2.0],
+             sumw2=[1.0, 2.0], _type="Histogram1D", _entries=3)
+    back = load_histogram(tmp_path / "old.npz")
+    assert back.entries == 3 and back.underflow == 0.0

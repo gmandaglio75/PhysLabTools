@@ -28,6 +28,13 @@ import numpy as np
 # Histogram1D  ←→  NPZ
 # ---------------------------------------------------------------------------
 
+# Underflow and overflow information, in the order stored in the NPZ file.
+_FLOW_FIELDS = (
+    "underflow", "overflow", "underflow_sumw2", "overflow_sumw2",
+    "underflow_entries", "overflow_entries",
+)
+
+
 def save_histogram(histogram, path: str | Path, *, compressed: bool = True) -> None:
     """Save a ``Histogram1D`` to a NumPy NPZ file.
 
@@ -50,6 +57,9 @@ def save_histogram(histogram, path: str | Path, *, compressed: bool = True) -> N
         "_type": np.asarray("Histogram1D"),
         "_entries": np.asarray(
             getattr(histogram, "entries", int(np.sum(histogram.counts)))
+        ),
+        "_flow": np.asarray(
+            [getattr(histogram, name, 0.0) for name in _FLOW_FIELDS], dtype=float
         ),
     }
 
@@ -75,6 +85,10 @@ def load_histogram(path: str | Path):
         )
         if "_entries" in f.files:
             h._entries = int(f["_entries"])
+        if "_flow" in f.files:  # absent in files written by older versions
+            for name, value in zip(_FLOW_FIELDS, f["_flow"]):
+                value = int(value) if name.endswith("_entries") else float(value)
+                setattr(h, f"_{name}", value)
     return h
 
 
@@ -134,8 +148,30 @@ def _import_uproot():
         ) from exc
 
 
+def _root_axis(uproot, edges, name):
+    """ROOT axis; edges are stored explicitly only when bins are not uniform."""
+    n_bins = edges.size - 1
+    uniform = np.linspace(edges[0], edges[-1], edges.size)
+    tolerance = 1e-12 * max(abs(edges[0]), abs(edges[-1]))
+    is_uniform = np.allclose(edges, uniform, rtol=0.0, atol=tolerance)
+    return uproot.writing.identify.to_TAxis(
+        fName=name, fTitle="", fNbins=n_bins,
+        fXmin=float(edges[0]), fXmax=float(edges[-1]),
+        fXbins=None if is_uniform else edges,
+    )
+
+
+def _effective_entries(sumw, sumw2):
+    """Number of entries, exact for unit weights and estimated otherwise."""
+    return int(round(sumw**2 / sumw2)) if sumw2 > 0.0 else 0
+
+
 def histogram_to_root(histogram, filename: str | Path, name: str = "h") -> None:
     """Write a ``Histogram1D`` to a ROOT file as a TH1D.
+
+    Bin contents, errors, underflow, overflow and the number of entries are
+    stored. The mean and standard deviation shown by ROOT are computed from
+    the bin centers, because the histogram does not keep the original values.
 
     Parameters
     ----------
@@ -153,58 +189,120 @@ def histogram_to_root(histogram, filename: str | Path, name: str = "h") -> None:
     errors = np.asarray(
         getattr(histogram, "errors", np.sqrt(np.abs(counts))), dtype=float
     )
+    variances = errors**2
+    centers = 0.5 * (edges[:-1] + edges[1:])
 
-    # uproot writable TH1D: (flow_lo, bin_0, ..., bin_n, flow_hi)
-    n = len(counts)
-    full_counts = np.zeros(n + 2, dtype=float)
-    full_counts[1:-1] = counts
-    full_errors = np.zeros(n + 2, dtype=float)
-    full_errors[1:-1] = errors
-
+    # ROOT bins: underflow, bin 1, ..., bin n, overflow
+    contents = np.concatenate([
+        [getattr(histogram, "underflow", 0.0)], counts,
+        [getattr(histogram, "overflow", 0.0)],
+    ])
+    sumw2 = np.concatenate([
+        [getattr(histogram, "underflow_sumw2", 0.0)], variances,
+        [getattr(histogram, "overflow_sumw2", 0.0)],
+    ])
+    root_histogram = uproot.writing.identify.to_TH1x(
+        fName=name, fTitle="", data=contents,
+        fEntries=float(getattr(histogram, "total_entries", counts.sum())),
+        fTsumw=float(counts.sum()), fTsumw2=float(variances.sum()),
+        fTsumwx=float(np.sum(counts * centers)),
+        fTsumwx2=float(np.sum(counts * centers**2)),
+        fSumw2=sumw2, fXaxis=_root_axis(uproot, edges, "xaxis"),
+    )
     with uproot.recreate(filename) as f:
-        f[name] = uproot.writing.identify.writable_histogram(
-            (full_counts, edges, full_errors)
-        )
+        f[name] = root_histogram
 
 
 def histogram_from_root(filename: str | Path, name: str = "h"):
-    """Read a TH1 from a ROOT file as a ``Histogram1D``."""
+    """Read a TH1 from a ROOT file as a ``Histogram1D``.
+
+    Contents, errors, underflow and overflow are preserved. ROOT stores only
+    the total number of entries, so with weighted events its split between
+    regular and flow bins is an estimate.
+    """
     from .histogram import Histogram1D
     uproot = _import_uproot()
 
     with uproot.open(filename) as f:
         h = f[name]
-        counts, edges = h.to_numpy()
-        errors = h.errors()
+        contents = np.asarray(h.values(flow=True), dtype=float)
+        variances = np.asarray(h.variances(flow=True), dtype=float)
+        edges = np.asarray(h.axis().edges(), dtype=float)
+        total = int(round(h.member("fEntries")))
 
-    return Histogram1D(counts=counts, edges=edges, errors=errors)
+    result = Histogram1D(counts=contents[1:-1], edges=edges, sumw2=variances[1:-1])
+    result._underflow, result._overflow = float(contents[0]), float(contents[-1])
+    result._underflow_sumw2 = float(variances[0])
+    result._overflow_sumw2 = float(variances[-1])
+    under = min(_effective_entries(contents[0], variances[0]), total)
+    over = min(_effective_entries(contents[-1], variances[-1]), total - under)
+    result._underflow_entries, result._overflow_entries = under, over
+    result._entries = total - under - over
+    return result
 
 
 def histogram2d_to_root(histogram, filename: str | Path, name: str = "h2") -> None:
-    """Write a ``Histogram2D`` to a ROOT file as a TH2D."""
+    """Write a ``Histogram2D`` to a ROOT file as a TH2D.
+
+    Bin contents, errors and the number of entries are stored. The ROOT flow
+    bins are empty, because ``Histogram2D`` does not record them.
+    """
     uproot = _import_uproot()
     _require_attr(histogram, ("counts", "xedges", "yedges"), "Histogram2D")
 
     counts = np.asarray(histogram.counts, dtype=float)
     xedges = np.asarray(histogram.xedges, dtype=float)
     yedges = np.asarray(histogram.yedges, dtype=float)
+    errors = np.asarray(
+        getattr(histogram, "errors", np.sqrt(np.abs(counts))), dtype=float
+    )
+    variances = errors**2
+    x = 0.5 * (xedges[:-1] + xedges[1:])[:, None]
+    y = 0.5 * (yedges[:-1] + yedges[1:])[None, :]
 
+    # Add the flow bins; in ROOT the x index runs fastest.
+    root_histogram = uproot.writing.identify.to_TH2x(
+        fName=name, fTitle="", data=np.pad(counts, 1).T.ravel(),
+        fEntries=float(getattr(histogram, "entries", counts.sum())),
+        fTsumw=float(counts.sum()), fTsumw2=float(variances.sum()),
+        fTsumwx=float(np.sum(counts * x)), fTsumwx2=float(np.sum(counts * x**2)),
+        fTsumwy=float(np.sum(counts * y)), fTsumwy2=float(np.sum(counts * y**2)),
+        fTsumwxy=float(np.sum(counts * x * y)),
+        fSumw2=np.pad(variances, 1).T.ravel(),
+        fXaxis=_root_axis(uproot, xedges, "xaxis"),
+        fYaxis=_root_axis(uproot, yedges, "yaxis"),
+    )
     with uproot.recreate(filename) as f:
-        f[name] = uproot.writing.identify.writable_histogram(
-            (counts.T, xedges, yedges)  # ROOT stores column-major
-        )
+        f[name] = root_histogram
 
 
 def histogram2d_from_root(filename: str | Path, name: str = "h2"):
-    """Read a TH2 from a ROOT file as a ``Histogram2D``."""
+    """Read a TH2 from a ROOT file as a ``Histogram2D``.
+
+    Contents and errors are preserved. ``Histogram2D`` has no flow bins, so
+    those of the TH2 are dropped; the number of entries is then exact for
+    unweighted histograms and estimated for weighted ones.
+    """
     from .histogram2d import Histogram2D
     uproot = _import_uproot()
 
     with uproot.open(filename) as f:
         h = f[name]
-        counts, xedges, yedges = h.to_numpy()
+        contents = np.asarray(h.values(flow=True), dtype=float)
+        variances = np.asarray(h.variances(flow=True), dtype=float)
+        xedges = np.asarray(h.axis("x").edges(), dtype=float)
+        yedges = np.asarray(h.axis("y").edges(), dtype=float)
+        total = int(round(h.member("fEntries")))
 
-    return Histogram2D(counts=counts, xedges=xedges, yedges=yedges)
+    inner = (slice(1, -1), slice(1, -1))
+    flow_w = contents.copy()
+    flow_w2 = variances.copy()
+    flow_w[inner] = flow_w2[inner] = 0.0
+    entries = max(0, total - _effective_entries(flow_w.sum(), flow_w2.sum()))
+    return Histogram2D(
+        counts=contents[inner], xedges=xedges, yedges=yedges,
+        sumw2=variances[inner], entries=entries,
+    )
 
 
 # ---------------------------------------------------------------------------
