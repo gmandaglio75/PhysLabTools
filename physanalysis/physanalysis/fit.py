@@ -1,0 +1,904 @@
+"""Binned and unbinned fitting for physanalysis 0.3.0.
+
+Classes
+-------
+FitStatistics
+    Statistical diagnostics for a completed binned fit (unchanged from 0.2.0,
+    plus a ``summary`` convenience method).
+Fit
+    Binned nonlinear fit via curve_fit or scipy.odr (ODR backend switched
+    from odrpack to scipy.odr for zero extra dependencies).
+UnbinnedFit
+    Unbinned maximum-likelihood fit via scipy.optimize.minimize.
+"""
+from __future__ import annotations
+
+import warnings
+
+import numpy as np
+from scipy.stats import chi2 as chi2_distribution
+from scipy.stats import norm
+
+# np.trapezoid was added in NumPy 2.0; older versions call it np.trapz.
+_trapezoid = np.trapezoid if hasattr(np, "trapezoid") else np.trapz
+
+
+# ---------------------------------------------------------------------------
+# FitStatistics — unchanged public API, minor internal clean-up
+# ---------------------------------------------------------------------------
+
+class FitStatistics:
+    """Evaluate a fitted model and propagate parameter covariance.
+
+    Parameters
+    ----------
+    x : array-like
+        Independent-variable values passed to ``model``.
+    observed : array-like, shape (n,)
+        Measured dependent-variable values.
+    model : callable
+        Function called as ``model(x, *parameters)``.
+    parameters : array-like, shape (p,)
+        Fitted parameter values.
+    n_parameters : int, optional
+        Number of fitted/free parameters used for the degrees of freedom.
+        Defaults to ``len(parameters)``.
+    data_errors : array-like, optional
+        Standard deviations of uncorrelated observations.
+    data_covariance : array-like, shape (n, n), optional
+        Full covariance matrix of the observations.
+    parameter_covariance : array-like, shape (p, p), optional
+        Covariance matrix of the fitted parameters.
+    jacobian : array-like or callable, optional
+        Jacobian with shape (n, p), or a callable returning it.
+    relative_step : float, default sqrt(machine epsilon)
+        Relative finite-difference step.
+    absolute_step : float, default 0
+        Minimum absolute finite-difference step.
+    """
+
+    def __init__(
+        self,
+        x,
+        observed,
+        model,
+        parameters,
+        *,
+        n_parameters=None,
+        data_errors=None,
+        data_covariance=None,
+        parameter_covariance=None,
+        jacobian=None,
+        relative_step=None,
+        absolute_step=0.0,
+    ):
+        self.x = np.asarray(x, dtype=float)
+        self.observed = self._as_vector(observed, "observed")
+        self.model = model
+        self.parameters = self._as_vector(parameters, "parameters")
+
+        if not callable(model):
+            raise TypeError("model must be callable as model(x, *parameters).")
+        if not np.all(np.isfinite(self.x)):
+            raise ValueError("x contains non-finite values.")
+
+        self.expected = self._evaluate_model(self.parameters)
+        self._n_points = self.observed.size
+        self._n_model_parameters = self.parameters.size
+
+        if n_parameters is None:
+            n_parameters = self._n_model_parameters
+        if (
+            isinstance(n_parameters, bool)
+            or not isinstance(n_parameters, (int, np.integer))
+            or n_parameters < 0
+        ):
+            raise ValueError("n_parameters must be a non-negative integer.")
+        self.n_parameters = int(n_parameters)
+        if self.ndf <= 0:
+            raise ValueError("The number of degrees of freedom must be positive.")
+
+        if data_errors is not None and data_covariance is not None:
+            raise ValueError("Supply either data_errors or data_covariance, not both.")
+        if data_errors is None and data_covariance is None:
+            raise ValueError("data_errors or data_covariance is required.")
+
+        if data_errors is not None:
+            errors = self._as_vector(data_errors, "data_errors")
+            if errors.shape != self.observed.shape:
+                raise ValueError("data_errors must have the same shape as observed.")
+            if np.any(errors <= 0.0):
+                raise ValueError("All data_errors must be strictly positive.")
+            self.data_covariance = np.diag(errors**2)
+        else:
+            self.data_covariance = self._validate_covariance(
+                data_covariance, self._n_points, "data_covariance"
+            )
+
+        self.parameter_covariance = None
+        self.jacobian = None
+        self.prediction_covariance = None
+
+        if parameter_covariance is not None:
+            self.parameter_covariance = self._validate_covariance(
+                parameter_covariance,
+                self._n_model_parameters,
+                "parameter_covariance",
+            )
+            self.jacobian = self._prepare_jacobian(jacobian, relative_step, absolute_step)
+            self.prediction_covariance = (
+                self.jacobian @ self.parameter_covariance @ self.jacobian.T
+            )
+            self.prediction_covariance = 0.5 * (
+                self.prediction_covariance + self.prediction_covariance.T
+            )
+        elif jacobian is not None:
+            raise ValueError("jacobian is useful only with parameter_covariance.")
+
+    @staticmethod
+    def _as_vector(values, name):
+        values = np.asarray(values, dtype=float)
+        if values.ndim != 1:
+            raise ValueError(f"{name} must be a one-dimensional array.")
+        if values.size == 0 or not np.all(np.isfinite(values)):
+            raise ValueError(f"{name} must contain finite values.")
+        return values
+
+    @staticmethod
+    def _validate_covariance(covariance, size, name):
+        covariance = np.asarray(covariance, dtype=float)
+        if covariance.shape != (size, size):
+            raise ValueError(f"{name} must have shape ({size}, {size}).")
+        if not np.all(np.isfinite(covariance)):
+            raise ValueError(f"{name} contains non-finite values.")
+        if not np.allclose(covariance, covariance.T, rtol=1e-10, atol=1e-12):
+            raise ValueError(f"{name} must be symmetric.")
+        covariance = 0.5 * (covariance + covariance.T)
+        eigenvalues = np.linalg.eigvalsh(covariance)
+        tolerance = 1e-12 * max(float(np.max(np.abs(eigenvalues))), 1.0)
+        if np.min(eigenvalues) < -tolerance:
+            raise ValueError(f"{name} must be positive semidefinite.")
+        return covariance
+
+    def _evaluate_model(self, parameters):
+        values = np.asarray(self.model(self.x, *parameters), dtype=float)
+        if values.shape != self.observed.shape:
+            raise ValueError("model(x, *parameters) must match observed.shape.")
+        if not np.all(np.isfinite(values)):
+            raise ValueError("The model returned non-finite values.")
+        return values
+
+    def _prepare_jacobian(self, jacobian, relative_step, absolute_step):
+        if jacobian is None:
+            return self.numerical_jacobian(
+                relative_step=relative_step, absolute_step=absolute_step
+            )
+        if callable(jacobian):
+            matrix = np.asarray(jacobian(self.x, *self.parameters), dtype=float)
+        else:
+            matrix = np.asarray(jacobian, dtype=float)
+        expected_shape = (self.n_points, self._n_model_parameters)
+        if matrix.shape != expected_shape:
+            raise ValueError(f"jacobian must have shape {expected_shape}.")
+        if not np.all(np.isfinite(matrix)):
+            raise ValueError("jacobian contains non-finite values.")
+        return matrix
+
+    @property
+    def n_points(self):
+        return self._n_points
+
+    @property
+    def ndf(self):
+        return self.observed.size - self.n_parameters
+
+    @property
+    def residuals(self):
+        return self.observed - self.expected
+
+    @property
+    def data_errors(self):
+        return self._diagonal_errors(self.data_covariance)
+
+    @property
+    def prediction_errors(self):
+        if self.prediction_covariance is None:
+            return None
+        return self._diagonal_errors(self.prediction_covariance)
+
+    @property
+    def combined_covariance(self):
+        if self.prediction_covariance is None:
+            raise RuntimeError("parameter_covariance was not supplied.")
+        return self.data_covariance + self.prediction_covariance
+
+    @property
+    def combined_errors(self):
+        return self._diagonal_errors(self.combined_covariance)
+
+    @staticmethod
+    def _diagonal_errors(covariance):
+        diagonal = np.diag(covariance)
+        tolerance = 1e-12 * max(float(np.max(np.abs(diagonal))), 1.0)
+        diagonal = np.where((diagonal < 0.0) & (diagonal >= -tolerance), 0.0, diagonal)
+        if np.any(diagonal < 0.0):
+            raise ValueError("Covariance matrix has negative diagonal entries.")
+        return np.sqrt(diagonal)
+
+    def numerical_jacobian(self, *, relative_step=None, absolute_step=0.0):
+        """Central finite-difference Jacobian df(x_i)/dtheta_j."""
+        if relative_step is None:
+            relative_step = np.sqrt(np.finfo(float).eps)
+        relative_step = float(relative_step)
+        absolute_step = float(absolute_step)
+        if relative_step <= 0.0 or absolute_step < 0.0:
+            raise ValueError("relative_step must be > 0 and absolute_step must be >= 0.")
+
+        jac = np.empty((self.observed.size, self.parameters.size), dtype=float)
+        for j, value in enumerate(self.parameters):
+            step = max(absolute_step, relative_step * max(abs(value), 1.0))
+            plus = self.parameters.copy()
+            minus = self.parameters.copy()
+            plus[j] += step
+            minus[j] -= step
+            jac[:, j] = (self._evaluate_model(plus) - self._evaluate_model(minus)) / (2.0 * step)
+        return jac
+
+    @property
+    def parameter_errors(self):
+        if self.parameter_covariance is None:
+            return None
+        return self._diagonal_errors(self.parameter_covariance)
+
+    @property
+    def parameter_correlation(self):
+        if self.parameter_covariance is None:
+            return None
+        errors = self.parameter_errors
+        denominator = np.outer(errors, errors)
+        correlation = np.zeros_like(self.parameter_covariance)
+        np.divide(
+            self.parameter_covariance, denominator, out=correlation, where=denominator > 0.0
+        )
+        positive = errors > 0.0
+        correlation[np.diag_indices_from(correlation)] = positive.astype(float)
+        return correlation
+
+    def prediction_at(self, x, *, jacobian=None, relative_step=None, absolute_step=0.0):
+        """Model value and propagated uncertainty at new x points."""
+        if self.parameter_covariance is None:
+            raise RuntimeError("parameter_covariance was not supplied.")
+        x = np.asarray(x, dtype=float)
+        if not np.all(np.isfinite(x)):
+            raise ValueError("x contains non-finite values.")
+        expected = np.asarray(self.model(x, *self.parameters), dtype=float)
+        if expected.ndim != 1 or expected.size == 0 or not np.all(np.isfinite(expected)):
+            raise ValueError("model(x, *parameters) must return a finite 1D array.")
+
+        if jacobian is None:
+            if relative_step is None:
+                relative_step = np.sqrt(np.finfo(float).eps)
+            if relative_step <= 0.0 or absolute_step < 0.0:
+                raise ValueError("relative_step must be > 0 and absolute_step must be >= 0.")
+            matrix = np.empty((expected.size, self.parameters.size), dtype=float)
+            for j, value in enumerate(self.parameters):
+                step = max(float(absolute_step), float(relative_step) * max(abs(value), 1.0))
+                plus = self.parameters.copy()
+                minus = self.parameters.copy()
+                plus[j] += step
+                minus[j] -= step
+                f_plus = np.asarray(self.model(x, *plus), dtype=float)
+                f_minus = np.asarray(self.model(x, *minus), dtype=float)
+                if f_plus.shape != expected.shape or f_minus.shape != expected.shape:
+                    raise ValueError("The model output shape changed during differentiation.")
+                matrix[:, j] = (f_plus - f_minus) / (2.0 * step)
+        elif callable(jacobian):
+            matrix = np.asarray(jacobian(x, *self.parameters), dtype=float)
+        else:
+            matrix = np.asarray(jacobian, dtype=float)
+
+        required_shape = (expected.size, self.parameters.size)
+        if matrix.shape != required_shape or not np.all(np.isfinite(matrix)):
+            raise ValueError(f"jacobian must be finite and have shape {required_shape}.")
+
+        covariance = matrix @ self.parameter_covariance @ matrix.T
+        covariance = 0.5 * (covariance + covariance.T)
+        return expected, covariance, self._diagonal_errors(covariance)
+
+    def confidence_band(self, x=None, *, level=0.682689492, jacobian=None,
+                        relative_step=None, absolute_step=0.0):
+        """Gaussian confidence band for the fitted mean curve.
+
+        Returns ``x, expected, lower, upper``.
+        """
+        if not 0.0 < level < 1.0:
+            raise ValueError("level must lie strictly between 0 and 1.")
+        if x is None:
+            x_values = self.x
+            expected = self.expected
+            if self.prediction_errors is None:
+                raise RuntimeError("parameter_covariance was not supplied.")
+            errors = self.prediction_errors
+        else:
+            x_values = np.asarray(x, dtype=float)
+            expected, _, errors = self.prediction_at(
+                x_values, jacobian=jacobian,
+                relative_step=relative_step, absolute_step=absolute_step,
+            )
+        z = norm.ppf(0.5 * (1.0 + level))
+        return x_values, expected, expected - z * errors, expected + z * errors
+
+    def chi2_contributions(self, mode="fit", *, decorrelated=None):
+        covariance = self.covariance(mode)
+        off_diagonal = covariance - np.diag(np.diag(covariance))
+        is_diagonal = np.allclose(off_diagonal, 0.0, atol=1e-14, rtol=1e-12)
+        if decorrelated is None:
+            decorrelated = not is_diagonal
+        values = self.pulls(mode, decorrelated=decorrelated)
+        return values**2
+
+    def covariance(self, mode="fit"):
+        if mode == "fit":
+            return self.data_covariance
+        if mode == "prediction":
+            return self.combined_covariance
+        raise ValueError("mode must be 'fit' or 'prediction'.")
+
+    def chi2(self, mode="fit"):
+        covariance = self.covariance(mode)
+        residuals = self.residuals
+        try:
+            solved = np.linalg.solve(covariance, residuals)
+        except np.linalg.LinAlgError as error:
+            raise ValueError("The selected covariance matrix is singular.") from error
+        return float(residuals @ solved)
+
+    def reduced_chi2(self, mode="fit"):
+        return self.chi2(mode) / self.ndf
+
+    def p_value(self, mode="fit"):
+        return float(chi2_distribution.sf(self.chi2(mode), self.ndf))
+
+    def pulls(self, mode="fit", *, decorrelated=False):
+        covariance = self.covariance(mode)
+        if not decorrelated:
+            return self.residuals / self._diagonal_errors(covariance)
+        try:
+            L = np.linalg.cholesky(covariance)
+        except np.linalg.LinAlgError:
+            # Fallback: diagonal
+            return self.residuals / self._diagonal_errors(covariance)
+        return np.linalg.solve(L, self.residuals)
+
+    def summary(self, mode="fit"):
+        """Return a dict with chi2, reduced_chi2, p_value, ndf."""
+        return {
+            "chi2": self.chi2(mode),
+            "reduced_chi2": self.reduced_chi2(mode),
+            "p_value": self.p_value(mode),
+            "ndf": self.ndf,
+        }
+
+    def report(self, mode="fit", parameter_names=None, precision=6):
+        if parameter_names is None:
+            parameter_names = [f"p{i}" for i in range(self.parameters.size)]
+        if len(parameter_names) != self.parameters.size:
+            raise ValueError("parameter_names must match the number of parameters.")
+        if isinstance(precision, bool) or not isinstance(precision, (int, np.integer)) or precision < 1:
+            raise ValueError("precision must be a positive integer.")
+
+        result = self.summary(mode)
+        lines = [
+            "Fit statistics",
+            "-" * 48,
+            f"Mode                 : {mode}",
+            f"Data points          : {self.n_points}",
+            f"Free parameters      : {self.n_parameters}",
+            f"Degrees of freedom   : {self.ndf}",
+            f"Chi-square           : {result['chi2']:.{precision}g}",
+            f"Reduced chi-square   : {result['reduced_chi2']:.{precision}g}",
+            f"p-value              : {result['p_value']:.{precision}g}",
+            "",
+            "Parameters",
+            "-" * 48,
+        ]
+        errors = self.parameter_errors
+        for i, (name, value) in enumerate(zip(parameter_names, self.parameters)):
+            if errors is None:
+                lines.append(f"{name:<20} = {value:.{precision}g}")
+            else:
+                lines.append(f"{name:<20} = {value:.{precision}g} +/- {errors[i]:.{precision}g}")
+        if self.parameter_correlation is not None:
+            lines.extend([
+                "",
+                "Parameter correlation matrix",
+                "-" * 48,
+                np.array2string(self.parameter_correlation, precision=precision, suppress_small=False),
+            ])
+        return "\n".join(lines)
+
+
+# ---------------------------------------------------------------------------
+# Fit — binned fit, ODR backend switched to scipy.odr
+# ---------------------------------------------------------------------------
+
+class Fit:
+    """Unified nonlinear binned fit using scipy.optimize.curve_fit or scipy.odr.
+
+    Parameters
+    ----------
+    model : callable
+        Called as ``model(x, *params)``.
+    x, y : array-like
+        Data points.
+    yerr : array-like, optional
+        Uncertainties on y. Required for meaningful chi-square.
+    xerr : array-like, optional
+        Uncertainties on x. Used only with ``method='odr'``.
+    p0 : sequence, optional
+        Initial parameter guess.
+    bounds : pair of array-like, optional
+        Lower and upper bounds on parameters (curve_fit only).
+    method : {'curve_fit', 'odr'}
+        Fitting backend.
+    absolute_sigma : bool, default True
+        Treat yerr as absolute standard deviations.
+    parameter_names : list of str, optional
+        Names used in the report.
+    """
+
+    def __init__(
+        self,
+        model,
+        x,
+        y,
+        *,
+        yerr=None,
+        xerr=None,
+        p0=None,
+        bounds=(-np.inf, np.inf),
+        method="curve_fit",
+        absolute_sigma=True,
+        parameter_names=None,
+    ):
+        self.model = model
+        self.x = np.asarray(x, dtype=float)
+        self.y = np.asarray(y, dtype=float)
+        self.yerr = None if yerr is None else np.asarray(yerr, dtype=float)
+        self.xerr = None if xerr is None else np.asarray(xerr, dtype=float)
+        self.p0 = p0
+        self.bounds = bounds
+        self.method = method
+        self.absolute_sigma = absolute_sigma
+        self.parameter_names = parameter_names
+
+        if self.x.shape != self.y.shape:
+            raise ValueError("x and y must have the same shape.")
+        if self.yerr is not None and self.yerr.shape != self.y.shape:
+            raise ValueError("yerr shape mismatch.")
+        if self.xerr is not None and self.xerr.shape != self.x.shape:
+            raise ValueError("xerr shape mismatch.")
+
+        self.parameters = self.covariance = self.statistics = self.result = None
+
+    def run(self, **kwargs):
+        """Execute the fit and return ``self``."""
+        if self.method in {"curve_fit", "least_squares"}:
+            from scipy.optimize import curve_fit
+            self.parameters, self.covariance = curve_fit(
+                self.model,
+                self.x,
+                self.y,
+                p0=self.p0,
+                sigma=self.yerr,
+                absolute_sigma=self.absolute_sigma,
+                bounds=self.bounds,
+                **kwargs,
+            )
+
+        elif self.method == "odr":
+            # Try odrpack (future-proof) then fall back to scipy.odr
+            import warnings
+            try:
+                from odrpack import odr_fit as _odrpack_fit
+                _use_odrpack = True
+            except ImportError:
+                _use_odrpack = False
+                with warnings.catch_warnings():
+                    warnings.simplefilter("ignore", DeprecationWarning)
+                    from scipy.odr import ODR, Model as ODRModel, RealData
+
+            if self.p0 is None:
+                raise ValueError("ODR requires p0.")
+
+            def odr_fcn(beta, x):
+                return self.model(x, *beta)
+
+            data = RealData(
+                self.x,
+                self.y,
+                sx=self.xerr,
+                sy=self.yerr,
+            )
+            odr_model = ODRModel(odr_fcn)
+            odr = ODR(data, odr_model, beta0=np.asarray(self.p0, dtype=float))
+            out = odr.run()
+            self.parameters = np.asarray(out.beta, dtype=float)
+            self.covariance = np.asarray(out.cov_beta, dtype=float)
+            self.result = out
+
+        else:
+            raise ValueError("method must be 'curve_fit' or 'odr'.")
+
+        errors = self.yerr if self.yerr is not None else np.ones_like(self.y)
+        self.statistics = FitStatistics(
+            self.x,
+            self.y,
+            self.model,
+            self.parameters,
+            data_errors=errors,
+            parameter_covariance=self.covariance,
+        )
+        return self
+
+    def _check(self):
+        if self.statistics is None:
+            raise RuntimeError("Call run() before accessing fit results.")
+
+    @property
+    def errors(self):
+        self._check()
+        return self.statistics.parameter_errors
+
+    @property
+    def correlation(self):
+        self._check()
+        return self.statistics.parameter_correlation
+
+    @property
+    def chi2(self):
+        self._check()
+        return self.statistics.chi2()
+
+    @property
+    def ndf(self):
+        self._check()
+        return self.statistics.ndf
+
+    @property
+    def reduced_chi2(self):
+        self._check()
+        return self.statistics.reduced_chi2()
+
+    @property
+    def p_value(self):
+        self._check()
+        return self.statistics.p_value()
+
+    @property
+    def residuals(self):
+        self._check()
+        return self.statistics.residuals
+
+    @property
+    def pulls(self):
+        self._check()
+        return self.statistics.pulls()
+
+    def confidence_band(self, *args, **kwargs):
+        self._check()
+        return self.statistics.confidence_band(*args, **kwargs)
+
+    def report(self):
+        self._check()
+        return self.statistics.report(parameter_names=self.parameter_names)
+
+
+# ---------------------------------------------------------------------------
+# UnbinnedFit — NEW in 0.3.0
+# ---------------------------------------------------------------------------
+
+class UnbinnedFit:
+    """Unbinned extended or non-extended maximum-likelihood fit.
+
+    The log-likelihood is maximized using ``scipy.optimize.minimize``
+    (default method: ``'Nelder-Mead'``, with or without bounds).
+
+    Parameter uncertainties are estimated from the inverse Hessian of
+    ``-ln L`` (the covariance of the ML estimator). They are unavailable, and
+    a warning is issued, when the Hessian cannot be computed reliably, for
+    example because a parameter lies at one of its bounds. When ``extended=True``
+    an extra Poisson term ``N_exp - N_obs ln N_exp`` is added to ``-ln L``.
+
+    Parameters
+    ----------
+    pdf : callable
+        Called as ``pdf(x, *params)`` and must return a non-negative array
+        of the same shape as ``x``. **Need not be normalized.**
+    data : array-like
+        Unbinned observations.
+    p0 : sequence
+        Initial parameter values.
+    bounds : list of (lo, hi) pairs, optional
+        Parameter bounds. ``None`` entries are treated as ±∞.
+    extended : bool, default False
+        If True, include the Poisson yield penalty. The first parameter
+        is then interpreted as the expected number of events (N_exp); the
+        PDF normalization is used to compute the yield.
+    xmin, xmax : float, optional
+        Integration range for normalization. Required when ``extended=True``
+        or when the PDF is not normalized to 1 on the data range.
+    n_norm : int, default 1000
+        Grid points for numerical normalization integral.
+    parameter_names : list of str, optional
+        Names used in the report.
+    method : str, optional
+        scipy.optimize.minimize method. Defaults to ``'Nelder-Mead'``.
+
+    Attributes (after ``run()``)
+    ----------------------------
+    parameters : numpy.ndarray
+    covariance : numpy.ndarray or None
+    errors : numpy.ndarray or None
+    nll : float
+        Minimum negative log-likelihood.
+    result : OptimizeResult
+    """
+
+    def __init__(
+        self,
+        pdf,
+        data,
+        p0,
+        *,
+        bounds=None,
+        extended=False,
+        xmin=None,
+        xmax=None,
+        n_norm=1000,
+        parameter_names=None,
+        method=None,
+    ):
+        if not callable(pdf):
+            raise TypeError("pdf must be callable.")
+        self.pdf = pdf
+        self.data = np.asarray(data, dtype=float)
+        if self.data.ndim != 1 or not np.all(np.isfinite(self.data)):
+            raise ValueError("data must be a finite one-dimensional array.")
+        self.p0 = np.asarray(p0, dtype=float)
+        if self.p0.ndim != 1 or self.p0.size == 0:
+            raise ValueError("p0 must be a non-empty one-dimensional array.")
+        self.bounds = bounds
+        self.extended = bool(extended)
+        self.xmin = None if xmin is None else float(xmin)
+        self.xmax = None if xmax is None else float(xmax)
+        self.n_norm = int(n_norm)
+        self.parameter_names = parameter_names
+        self.method = method
+
+        if self.extended and (self.xmin is None or self.xmax is None):
+            raise ValueError("xmin and xmax are required for extended unbinned fits.")
+
+        self.parameters = None
+        self.covariance = None
+        self.errors = None
+        self.nll = None
+        self.result = None
+
+    # ------------------------------------------------------------------
+    # Internal helpers
+    # ------------------------------------------------------------------
+
+    def _norm(self, params):
+        """Numerical integral of pdf(x, *params) over [xmin, xmax]."""
+        xs = np.linspace(self.xmin, self.xmax, self.n_norm)
+        ys = np.asarray(self.pdf(xs, *params), dtype=float)
+        return float(_trapezoid(ys, xs))
+
+    def _neg_log_likelihood(self, params):
+        pdf_values = np.asarray(self.pdf(self.data, *params), dtype=float)
+        if np.any(pdf_values <= 0) or not np.all(np.isfinite(pdf_values)):
+            return 1e300
+
+        if self.xmin is not None and self.xmax is not None:
+            norm = self._norm(params)
+            if norm <= 0 or not np.isfinite(norm):
+                return 1e300
+            log_probs = np.log(pdf_values / norm)
+        else:
+            log_probs = np.log(pdf_values)
+
+        nll = -float(np.sum(log_probs))
+
+        if self.extended:
+            # First parameter is the expected yield N_exp
+            n_exp = float(params[0])
+            if n_exp <= 0:
+                return 1e300
+            n_obs = len(self.data)
+            nll += n_exp - n_obs * np.log(n_exp)
+
+        return nll
+
+    def _bound_distance(self, params):
+        """Distance from each parameter to its nearest bound."""
+        distance = np.full(len(params), np.inf)
+        if self.bounds is None:
+            return distance
+        bounds = self.bounds
+        if hasattr(bounds, "lb"):  # scipy.optimize.Bounds
+            bounds = zip(
+                np.broadcast_to(bounds.lb, len(params)),
+                np.broadcast_to(bounds.ub, len(params)),
+            )
+        for i, (lo, hi) in enumerate(bounds):
+            if lo is not None:
+                distance[i] = min(distance[i], params[i] - lo)
+            if hi is not None:
+                distance[i] = min(distance[i], hi - params[i])
+        return np.maximum(distance, 0.0)
+
+    def _hessian_steps(self, params, f0):
+        """Finite-difference steps matched to the curvature of the NLL.
+
+        Each step is tuned until it raises the NLL by about 0.005, i.e. about
+        0.1 standard deviations, whatever the scale of the parameter. Returns
+        ``None`` if no usable step exists within the bounds.
+        """
+        target = 0.005
+        noise = 1e5 * np.finfo(float).eps * max(abs(f0), 1.0)
+        limits = self._bound_distance(params)
+        steps = np.empty(len(params))
+        for i, value in enumerate(params):
+            step = min(1e-4 * abs(value) or 1e-4, limits[i])
+            for _ in range(60):
+                if step <= 0.0 or not np.isfinite(step) or value + step == value:
+                    return None
+                plus = params.copy(); plus[i] += step
+                minus = params.copy(); minus[i] -= step
+                rise = 0.5 * (
+                    self._neg_log_likelihood(plus) + self._neg_log_likelihood(minus)
+                ) - f0
+                if target / 4 <= rise <= target * 4:
+                    break
+                if rise > noise:
+                    factor = float(np.clip(np.sqrt(target / rise), 0.1, 10.0))
+                else:
+                    factor = 10.0
+                if factor > 1.0 and step >= limits[i]:
+                    # The bound prevents a larger step: use it if measurable.
+                    if rise > noise:
+                        break
+                    return None
+                step = min(step * factor, limits[i])
+            else:
+                return None
+            steps[i] = step
+        return steps
+
+    def _covariance(self, params):
+        """Inverse Hessian of the NLL, or ``None`` if it is not reliable."""
+        f0 = self._neg_log_likelihood(params)
+        steps = self._hessian_steps(params, f0)
+        if steps is None:
+            return None
+
+        def shifted(*shifts):
+            point = params.copy()
+            for index, sign in shifts:
+                point[index] += sign * steps[index]
+            return self._neg_log_likelihood(point)
+
+        # Hessian in units of the steps, so that parameters of very different
+        # scales do not spoil the inversion.
+        n = len(params)
+        H = np.empty((n, n))
+        for i in range(n):
+            H[i, i] = shifted((i, 1)) - 2.0 * f0 + shifted((i, -1))
+            for j in range(i + 1, n):
+                H[i, j] = H[j, i] = 0.25 * (
+                    shifted((i, 1), (j, 1)) - shifted((i, 1), (j, -1))
+                    - shifted((i, -1), (j, 1)) + shifted((i, -1), (j, -1))
+                )
+        if not np.all(np.isfinite(H)):
+            return None
+        try:
+            np.linalg.cholesky(H)  # fails unless positive definite
+            cov = np.linalg.inv(H) * np.outer(steps, steps)
+        except np.linalg.LinAlgError:
+            return None
+        if not np.all(np.isfinite(cov)) or np.any(np.diag(cov) <= 0.0):
+            return None
+        return cov
+
+    # ------------------------------------------------------------------
+    # Public API
+    # ------------------------------------------------------------------
+
+    def run(self, **minimize_kwargs):
+        """Execute the fit and return ``self``."""
+        from scipy.optimize import minimize
+
+        method = self.method
+        if method is None:
+            method = "Nelder-Mead"
+
+        result = minimize(
+            self._neg_log_likelihood,
+            self.p0,
+            method=method,
+            bounds=self.bounds,
+            **minimize_kwargs,
+        )
+
+        self.result = result
+        self.parameters = np.asarray(result.x, dtype=float)
+        self.nll = float(result.fun)
+
+        if not result.success:
+            warnings.warn(
+                f"Unbinned fit did not converge: {result.message}",
+                RuntimeWarning, stacklevel=2,
+            )
+
+        self.covariance = self._covariance(self.parameters)
+        if self.covariance is None:
+            self.errors = None
+            warnings.warn(
+                "Parameter errors are unavailable: the Hessian of the negative "
+                "log-likelihood is not positive definite or a parameter is at "
+                "its bound.",
+                RuntimeWarning, stacklevel=2,
+            )
+        else:
+            self.errors = np.sqrt(np.diag(self.covariance))
+
+        return self
+
+    def _check(self):
+        if self.parameters is None:
+            raise RuntimeError("Call run() before accessing fit results.")
+
+    @property
+    def correlation(self):
+        self._check()
+        if self.covariance is None:
+            return None
+        err = self.errors
+        with np.errstate(invalid="ignore"):
+            corr = self.covariance / np.outer(err, err)
+        np.fill_diagonal(corr, 1.0)
+        return corr
+
+    def report(self, precision=6):
+        """Human-readable fit report."""
+        self._check()
+        pnames = self.parameter_names or [f"p{i}" for i in range(self.parameters.size)]
+        lines = [
+            "Unbinned ML Fit",
+            "-" * 48,
+            f"Method               : {self.result.method if hasattr(self.result, 'method') else 'minimize'}",
+            f"Data events          : {len(self.data)}",
+            f"Free parameters      : {self.parameters.size}",
+            f"Min -log L           : {self.nll:.{precision}g}",
+            f"Converged            : {self.result.success}",
+            "",
+            "Parameters",
+            "-" * 48,
+        ]
+        for i, (name, value) in enumerate(zip(pnames, self.parameters)):
+            if self.errors is not None:
+                lines.append(f"{name:<20} = {value:.{precision}g} +/- {self.errors[i]:.{precision}g}")
+            else:
+                lines.append(f"{name:<20} = {value:.{precision}g}  (errors unavailable)")
+        if self.correlation is not None:
+            lines.extend([
+                "",
+                "Parameter correlation matrix",
+                "-" * 48,
+                np.array2string(self.correlation, precision=precision, suppress_small=False),
+            ])
+        return "\n".join(lines)
+
+
+__all__ = ["FitStatistics", "Fit", "UnbinnedFit"]

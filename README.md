@@ -1,41 +1,46 @@
-# physkit
+# PhysLabTools
 
-[![Tests](https://github.com/gmandaglio75/physkit/actions/workflows/tests.yml/badge.svg)](https://github.com/gmandaglio75/physkit/actions/workflows/tests.yml)
+[![Tests](https://github.com/gmandaglio75/PhysLabTools/actions/workflows/tests.yml/badge.svg)](https://github.com/gmandaglio75/PhysLabTools/actions/workflows/tests.yml)
 
 Python tools for physics analysis and plotting. This repository contains two
 independent packages, each of which can be installed and used on its own:
 
 | Package | Version | Description |
 |---|---|---|
-| [`physlab`](physlab/) | 0.4.0 | Physics analysis toolkit: histograms, fits, random generation, kinematics |
-| [`physplot`](physplot/) | 0.3.0 | ROOT-inspired physics plotting on top of Matplotlib |
+| [`physanalysis`](physanalysis/) | 0.4.0 | Physics analysis toolkit: histograms, fits, random generation, kinematics |
+| [`physcanvas`](physcanvas/) | 0.3.0 | ROOT-inspired physics plotting on top of Matplotlib |
 
-Some `physplot` features, such as computing a `ParameterScan` from a fit, use
-`physlab` when it is installed.
+Some `physcanvas` features, such as computing a `ParameterScan` from a fit, use
+`physanalysis` when it is installed.
 
 ## Installation
 
 Requires Python 3.9 or later. From the root of the repository:
 
 ```bash
-pip install ./physlab      # analysis only
-pip install ./physplot     # plotting only
-pip install ./physlab ./physplot   # both
+pip install ./physanalysis                 # analysis only
+pip install ./physcanvas                   # plotting only
+pip install ./physanalysis ./physcanvas    # both
 ```
 
-Install from this repository: the packages named `physkit`, `physlab` and
-`physplot` on PyPI are unrelated projects by other authors. For the same
-reason, install `physlab` before using the `physlab` or `all` extras of
-`physplot`.
+The packages are not on PyPI yet. Install `physanalysis` before using the
+`physanalysis` or `all` extras of `physcanvas`.
 
 ## Tests
 
 With both packages and `pytest` installed:
 
 ```bash
-(cd physlab && python -m pytest)
-(cd physplot && python -m pytest)
+(cd physanalysis && python -m pytest)
+(cd physcanvas && python -m pytest)
 ```
+
+## Earlier names
+
+This project was previously called physkit, and its packages `physlab` (now
+`physanalysis`) and `physplot` (now `physcanvas`). The packages with the old
+names on PyPI are unrelated projects by other authors. Data files saved with
+the old packages can still be read.
 
 ## License
 

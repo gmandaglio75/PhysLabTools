@@ -42,16 +42,16 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: ${{ matrix.python }}
-      - run: python -m pip install "./physlab[root,dev]" "./physplot[dev,html,gif,notebook]"
-      - name: Test physlab
-        working-directory: physlab
-        run: python -m pytest -rs | tee ../physlab.log
-      - name: Test physplot
-        working-directory: physplot
-        run: python -m pytest -rs | tee ../physplot.log
+      - run: python -m pip install "./physanalysis[root,dev]" "./physcanvas[dev,html,gif,notebook]"
+      - name: Test physanalysis
+        working-directory: physanalysis
+        run: python -m pytest -rs | tee ../physanalysis.log
+      - name: Test physcanvas
+        working-directory: physcanvas
+        run: python -m pytest -rs | tee ../physcanvas.log
       - name: Check that no test was skipped
         run: |
-          if grep -E "[0-9]+ skipped" physlab.log physplot.log; then
+          if grep -E "[0-9]+ skipped" physanalysis.log physcanvas.log; then
             echo "::error::Some tests were skipped; all optional dependencies should be installed here."
             exit 1
           fi
@@ -66,12 +66,12 @@ jobs:
         with:
           python-version: "3.9"
       - run: >
-          python -m pip install "./physlab[root,dev]" "./physplot[dev]"
+          python -m pip install "./physanalysis[root,dev]" "./physcanvas[dev]"
           "numpy==1.23.*" "scipy==1.12.*" "matplotlib==3.6.*" "uproot==5.0.*"
       - run: python -m pytest -rs
-        working-directory: physlab
+        working-directory: physanalysis
       - run: python -m pytest -rs
-        working-directory: physplot
+        working-directory: physcanvas
 
   independence:
     name: ${{ matrix.package }} on its own
@@ -80,7 +80,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        package: [physlab, physplot]
+        package: [physanalysis, physcanvas]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -95,7 +95,7 @@ jobs:
           package = importlib.import_module("${{ matrix.package }}")
           for module in pkgutil.iter_modules(package.__path__):
               importlib.import_module(f"{package.__name__}.{module.name}")
-          other = {"physlab": "physplot", "physplot": "physlab"}[package.__name__]
+          other = {"physanalysis": "physcanvas", "physcanvas": "physanalysis"}[package.__name__]
           assert importlib.util.find_spec(other) is None
           print(package.__name__, package.__version__, "works without", other)
           PY
