@@ -15,7 +15,7 @@ ROOT does not need to be installed.
 | [Measured points](graphs.md) | `Graph1D`: points with errors |
 | [Functions and random numbers](functions.md) | `Function1D`, `gaus`, `expo`, `pol1`…, `GetRandom` |
 | [Fits](fits.md) | fits of histograms, points and unbinned data |
-| [Statistics](statistics.md) | intervals, limits, toy Monte Carlo, systematic uncertainties |
+| [Statistics](statistics.md) | intervals, limits (Feldman-Cousins, CLs), toy Monte Carlo, systematic uncertainties |
 | [Kinematics and events](kinematics.md) | four-vectors, phase space, `Events` |
 | [Files](files.md) | saving to NPZ and ROOT |
 | [Plots](plots.md) | `physcanvas`: canvases, styles, objects, export |

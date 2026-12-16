@@ -1,5 +1,22 @@
 """physanalysis — Physics analysis toolkit built on NumPy and SciPy.
 
+New in 0.8.0
+------------
+- ``cls_limit``, ``cls_test`` — CLs upper limits, as with ROOT's ``TLimit``
+
+New in 0.7.0
+------------
+- ``Draw`` methods use the active canvas of ``physcanvas``, as in ROOT
+
+New in 0.6.0
+------------
+- ``Graph1D``                — measured points with errors, with ROOT-named methods
+
+New in 0.5.0
+------------
+- ``Function1D``, ``gaus``, ``expo``, ``pol1``... — functions similar to ``TF1``
+- ``Histogram1D``            — ROOT-named methods such as ``Fit`` and ``Draw``
+
 New in 0.4.0
 ------------
 - ``ToyStudy``               — toy MC fit studies, pull histograms, coverage

@@ -15,7 +15,7 @@ Non serve avere ROOT installato.
 | [Punti sperimentali](punti.md) | `Graph1D`: punti con errori |
 | [Funzioni e numeri casuali](funzioni.md) | `Function1D`, `gaus`, `expo`, `pol1`…, `GetRandom` |
 | [Fit](fit.md) | fit di istogrammi, di punti e di dati non binnati |
-| [Statistica](statistica.md) | intervalli, limiti, toy Monte Carlo, sistematiche |
+| [Statistica](statistica.md) | intervalli, limiti (Feldman-Cousins, CLs), toy Monte Carlo, sistematiche |
 | [Cinematica ed eventi](cinematica.md) | quadrivettori, spazio delle fasi, `Events` |
 | [File](file.md) | salvataggio in NPZ e ROOT |
 | [Grafici](grafici.md) | `physcanvas`: canvas, stili, oggetti, esportazione |

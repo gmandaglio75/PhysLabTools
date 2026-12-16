@@ -25,7 +25,7 @@ low, high = feldman_cousins(4, 3.0, confidence_level=0.90)       # observed, exp
 
 - If `low` is 0, the signal was not observed and `high` is the upper limit.
 - It reproduces the tables of the original paper (Phys. Rev. D 57, 3873).
-- The background is assumed to be known **exactly**: its uncertainty is not included.
+- The background is assumed to be known **exactly**: its uncertainty is not included. For an upper limit that takes it into account, use the [CLs method](#limits-with-the-cls-method).
 
 ## Limits with the CLs method
 

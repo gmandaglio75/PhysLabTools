@@ -25,7 +25,7 @@ basso, alto = feldman_cousins(4, 3.0, confidence_level=0.90)     # osservati, fo
 
 - Se `basso` è 0, il segnale non è stato osservato e `alto` è il limite superiore.
 - Riproduce le tabelle dell'articolo originale (Phys. Rev. D 57, 3873).
-- Il fondo è considerato noto **esattamente**: la sua incertezza non è inclusa.
+- Il fondo è considerato noto **esattamente**: la sua incertezza non è inclusa. Per un limite superiore che ne tenga conto, usa il [metodo CLs](#limiti-con-il-metodo-cls).
 
 ## Limiti con il metodo CLs
 
