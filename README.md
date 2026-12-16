@@ -32,6 +32,8 @@ Teaching notebooks, in Italian, are in [`notebooks`](notebooks/):
 
 - [La vita media del muone](notebooks/01_vita_media_muone.ipynb): histograms,
   chi-square and Poisson fits with few events, and toy Monte Carlo studies.
+- [Segnale su fondo](notebooks/02_segnale_su_fondo.ipynb): signal and background
+  fits, significance, the look-elsewhere effect and Feldman-Cousins limits.
 
 ## Tests
 
