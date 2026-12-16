@@ -22,7 +22,7 @@ ROOT does not need to be installed.
 | [Coming from ROOT](from-root.md) | equivalents and differences |
 | [Development](development.md) | how to extend the packages and the documentation |
 
-Three notebooks show complete examples: [the muon lifetime](https://github.com/gmandaglio75/PhysLabTools/blob/main/notebooks_eng/01_muon_lifetime.ipynb), [signal and background](https://github.com/gmandaglio75/PhysLabTools/blob/main/notebooks_eng/02_signal_and_background.ipynb) and [the U boson hidden in the background](https://github.com/gmandaglio75/PhysLabTools/blob/main/notebooks_eng/03_u_boson_limit.ipynb). They are also available [in Italian](https://github.com/gmandaglio75/PhysLabTools/tree/main/notebooks_ita).
+Four notebooks show complete examples: [the muon lifetime](https://github.com/gmandaglio75/PhysLabTools/blob/main/notebooks_eng/01_muon_lifetime.ipynb), [signal and background](https://github.com/gmandaglio75/PhysLabTools/blob/main/notebooks_eng/02_signal_and_background.ipynb), [the U boson hidden in the background](https://github.com/gmandaglio75/PhysLabTools/blob/main/notebooks_eng/03_u_boson_limit.ipynb) and [muon decay](https://github.com/gmandaglio75/PhysLabTools/blob/main/notebooks_eng/04_muon_decay.ipynb), based on calculations and code by Alessandro Pilloni. They are also available [in Italian](https://github.com/gmandaglio75/PhysLabTools/tree/main/notebooks_ita).
 
 This documentation is also available [in Italian](https://github.com/gmandaglio75/PhysLabTools/blob/main/docs_ita/README.md).
 

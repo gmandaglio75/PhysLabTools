@@ -47,6 +47,10 @@ Teaching notebooks, in English ([`notebooks_eng`](notebooks_eng/)) and Italian
 - The U boson hidden in the background ([English](notebooks_eng/03_u_boson_limit.ipynb),
   [Italian](notebooks_ita/03_limite_u_boson.ipynb)): CLs upper limits for a hidden
   peak, from events to cross section and coupling, inspired by the KLOE search.
+- Muon decay ([English](notebooks_eng/04_muon_decay.ipynb),
+  [Italian](notebooks_ita/04_decadimento_muone.ipynb)): phase space and dynamics in
+  a Dalitz plot, the electron spectrum and the lifetime from the Fermi constant.
+  Based on calculations and code by Alessandro Pilloni.
 
 ## Tests
 

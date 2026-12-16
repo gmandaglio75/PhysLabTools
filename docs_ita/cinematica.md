@@ -68,7 +68,7 @@ gen.check_conservation(eventi)           # True
 impulsi, pesi = gen.generate(500)        # eventi con peso
 ```
 
-Un elemento di matrice aggiunge la dinamica. Riceve un evento di forma `(particelle, 4)` e restituisce un numero non negativo:
+Un elemento di matrice aggiunge la dinamica. Riceve un evento di forma `(particelle, 4)` e restituisce un numero non negativo. Il [quarto notebook](../notebooks_ita/04_decadimento_muone.ipynb) ne mostra l'effetto sul decadimento del muone.
 
 ```python
 def risonanza(evento):

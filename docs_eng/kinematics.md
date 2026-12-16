@@ -68,7 +68,7 @@ gen.check_conservation(events)           # True
 momenta, weights = gen.generate(500)     # weighted events
 ```
 
-A matrix element adds the dynamics. It receives an event of shape `(particles, 4)` and returns a non-negative number:
+A matrix element adds the dynamics. It receives an event of shape `(particles, 4)` and returns a non-negative number. The [fourth notebook](https://github.com/gmandaglio75/PhysLabTools/blob/main/notebooks_eng/04_muon_decay.ipynb) shows its effect on muon decay.
 
 ```python
 def resonance(event):
