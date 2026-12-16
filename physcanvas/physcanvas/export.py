@@ -73,6 +73,13 @@ def export_html(
             return path
         except ImportError:
             pass  # fall through to PNG fallback
+        except Exception as error:  # e.g. mpld3 and Matplotlib do not match
+            import warnings
+            warnings.warn(
+                f"mpld3 could not convert the figure ({error}); "
+                "saving a static image instead.",
+                RuntimeWarning, stacklevel=2,
+            )
 
     # Fallback: base64-encoded PNG
     import io, base64

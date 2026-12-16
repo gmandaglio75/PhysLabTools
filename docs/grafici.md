@@ -215,7 +215,7 @@ with Canvas() as c:
     export_multi(c, "figura", formats=["pdf", "png"], dpi=200)
 ```
 
-Senza `mpld3`, o con `interactive=False`, la pagina HTML contiene un'immagine.
+Senza `mpld3`, con `interactive=False`, o se `mpld3` non è compatibile con la versione di Matplotlib (può accadere con Python 3.9), la pagina HTML contiene un'immagine fissa. Nell'ultimo caso compare un avviso.
 
 ## Esplorare in Jupyter: `HistWidget`
 
