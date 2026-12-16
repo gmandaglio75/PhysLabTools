@@ -1,0 +1,68 @@
+# Development
+
+[Index](README.md)
+
+## Structure
+
+```text
+physanalysis/physanalysis/    analysis code
+    histogram.py, histogram2d.py, efficiency.py    histograms
+    function.py, random.py                         functions and random numbers
+    fit.py, histogram_fit.py, model.py             fits
+    interval.py, statistics.py, toys.py, systematics.py    statistics
+    vectors.py, phase_space.py, events.py          kinematics and events
+    io.py, _root.py, _draw.py                      files and drawing
+physcanvas/physcanvas/        plots
+*/tests/                      tests
+docs/                         documentation in Italian
+docs_eng/                     documentation in English, source of the website
+mkdocs.yml                    website configuration
+notebooks/                    teaching notebooks
+```
+
+The two packages are **independent**: neither imports the other when loaded. `Draw` and `ParameterScan.from_fit` do so only when they are called.
+
+## Testing changes
+
+```bash
+pip install -e "./physanalysis[root,odr,dev]" -e "./physcanvas[dev,html,gif,notebook]"
+(cd physanalysis && python -m pytest)
+(cd physcanvas && python -m pytest)
+python -m pytest docs
+```
+
+GitHub runs the same checks at every push, on Linux, macOS and Windows and with the minimum versions of the dependencies.
+
+## Adding a feature
+
+1. Write the code with a docstring in English, as in the rest of the package.
+2. Add the name to `__all__`, in the module and in `__init__.py`.
+3. Write the tests. For statistical methods compare with an **external reference**: a published table, a case that can be solved by hand, SciPy or `iminuit`. Many toys with known true values reveal errors that a single example hides.
+4. Document it in the right page, in both languages, with an example.
+5. Increase the version in `pyproject.toml` and `__init__.py`: the second number for new features, the third for corrections.
+
+A feature is worthwhile if it is useful in a course or a thesis and if it can be verified.
+
+## How the documentation is checked
+
+`docs/test_docs.py`, for both languages:
+
+- **runs all `python` blocks** of every page, in order, in a temporary folder;
+- reports public classes, functions and methods that are **not documented**;
+- checks that the links between files exist;
+- checks that each page has a translation with the same sections and examples.
+
+Each page is independent: its first block must import what it needs. For text that must not be run, use `bash` or `text`.
+
+## Website
+
+The website is built from `docs_eng/` with MkDocs, and updated at every push to `main`. To see it on your computer:
+
+```bash
+pip install -r docs_eng/requirements.txt
+mkdocs serve
+```
+
+## New page or new notebook
+
+For a page, create the `.md` file in `docs/` and its translation in `docs_eng/`, add them to the table in both `README.md` files, to the menu in `mkdocs.yml` and to the list of translations in `docs/test_docs.py`. For a notebook, save it in `notebooks/` already executed, so that it can be read on GitHub with its results, and link it from the main README.

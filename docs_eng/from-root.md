@@ -1,0 +1,46 @@
+# Coming from ROOT
+
+[Index](README.md)
+
+## Equivalents
+
+| ROOT | PhysLabTools |
+|---|---|
+| `TH1D h("h", "", 50, 0, 10)` | `h = Histogram1D(bins=50, range=(0, 10))` |
+| `h.Fill(x)`, `h.Fill(x, w)` | `h.fill(x)`, `h.fill(x, weights=w)`, also with arrays |
+| `h.Draw("E")`, `h.Draw("same")` | the same |
+| `h.Fit("gaus")` | `h.Fit(gaus, method="chi2")` |
+| `h.Fit("gaus", "L")` | `h.Fit(gaus)` |
+| `h.Fit(f, "", "", 4, 6)` | `h.Fit(f, 4, 6)` |
+| `h.Integral(bin1, bin2)` | `h.Integral(x1, x2)` |
+| `h.Integral("width")` | `h.Integral(width=True)` |
+| `h.GetBinContent(i)`, `h.GetBinError(i)` | `h.counts[i - 1]`, `h.errors[i - 1]` |
+| `h.GetMean()`, `h.GetStdDev()` | `h.mean`, `h.std` |
+| `h.Scale(k)`, `h.Rebin(n)` | `h.scale(k, inplace=True)`, `h.rebin(n, inplace=True)` |
+| `h.Interpolate(x)`, `h.GetCumulative()`, `h.GetRandom()` | the same |
+| `TF1 f("f", "gaus", 0, 10)` | `f = gaus(0, 10)` |
+| `TF1` with a formula | `Function1D(python_function, 0, 10)` |
+| `f.Eval(x)`, `f.Integral(a, b)`, `f.IntegralError(a, b)` | the same |
+| `f.SetParameters`, `FixParameter`, `SetParLimits`, `ReleaseParameter` | the same, also by name |
+| `"gaus(0)+pol1(3)"` | `gaus + pol1` |
+| `TH2D`, `ProjectionX()` | `Histogram2D`, `project_x()` |
+| `TEfficiency` | `Efficiency` |
+| `TGraphErrors` | `GraphErrors` in `physcanvas` |
+| `THStack`, `TLegend`, `TCanvas` | `HistStack`, `Legend`, `Canvas` |
+| `TLorentzVector` | `LorentzVector`, or arrays `(E, px, py, pz)` |
+| `TGenPhaseSpace` | `GenPhaseSpace` |
+| `TFeldmanCousins` | `feldman_cousins` |
+| `TTree` | `Events` |
+
+## Important differences
+
+1. **Fit method.** ROOT uses the chi-square without the empty bins; `h.Fit` uses Poisson for unweighted histograms. With few events the results are different.
+2. **Average over bins.** The function is averaged over each bin, as with ROOT's `"I"` option.
+3. **Limits of `Integral`.** They are values of x, not bin numbers.
+4. **Bin numbering.** It starts from 0, as in Python, not from 1. Underflow and overflow are separate.
+5. **No formulas as text.** Python functions are used.
+6. **`breit_wigner`.** `Constant` is the height of the peak; in ROOT it is the area.
+7. **Order of four-vectors.** The energy is the first component; in `TLorentzVector` it is the last.
+8. **Operations.** `scale`, `rebin` and `normalize` create a new histogram, unless `inplace=True`.
+
+There are no equivalents of `TProfile`, `TSpectrum`, `Chi2Test` and `KolmogorovTest`. For unfolding, RooFit and TMVA, dedicated packages are a better choice.

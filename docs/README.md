@@ -23,6 +23,8 @@ Non serve avere ROOT installato.
 
 Per imparare con un esempio completo conviene partire dai notebook: [La vita media del muone](../notebooks/01_vita_media_muone.ipynb) e [Segnale su fondo](../notebooks/02_segnale_su_fondo.ipynb).
 
+Questa documentazione è disponibile anche [in inglese](../docs_eng/README.md).
+
 ## Installazione
 
 Serve Python 3.9 o successivo. I pacchetti non sono ancora su PyPI: si installano da GitHub (occorre `git`).

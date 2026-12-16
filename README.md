@@ -28,7 +28,8 @@ The packages are not on PyPI yet. Install `physanalysis` before using the
 
 ## Documentation
 
-The full documentation, in Italian, is in [`docs`](docs/README.md): histograms,
+The full documentation is on the [website](https://gmandaglio75.github.io/PhysLabTools/)
+and in this repository, in [English](docs_eng/README.md) and [Italian](docs/README.md): histograms,
 functions, fits, statistics, kinematics, files, plots, a guide for ROOT users
 and notes for contributors. All its examples are run by the automatic tests.
 

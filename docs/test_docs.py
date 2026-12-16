@@ -1,4 +1,8 @@
-"""Checks that the documentation runs, is complete and has no broken links."""
+"""Checks the documentation in both languages.
+
+Examples must run, public names must be documented, links must work and every
+page must have a translation with the same structure.
+"""
 import inspect
 import re
 from pathlib import Path
@@ -12,16 +16,41 @@ import physanalysis
 import physanalysis.io
 import physcanvas
 
-DOCS = Path(__file__).parent
-PAGES = sorted(DOCS.glob("*.md"))
-TEXT = "\n".join(page.read_text(encoding="utf-8") for page in PAGES)
+ROOT = Path(__file__).parent.parent
+FOLDERS = [ROOT / "docs", ROOT / "docs_eng"]  # Italian, English
+PAGES = [page for folder in FOLDERS for page in sorted(folder.glob("*.md"))]
+TRANSLATIONS = {
+    "README.md": "README.md",
+    "istogrammi.md": "histograms.md",
+    "funzioni.md": "functions.md",
+    "fit.md": "fits.md",
+    "statistica.md": "statistics.md",
+    "cinematica.md": "kinematics.md",
+    "file.md": "files.md",
+    "grafici.md": "plots.md",
+    "da-root.md": "from-root.md",
+    "sviluppo.md": "development.md",
+}
 BLOCKS = re.compile(r"^```python\n(.*?)^```", re.DOTALL | re.MULTILINE)
 
 
+def page_id(page):
+    return f"{page.parent.name}/{page.name}"
+
+
+def structure(page):
+    """Return the heading levels, the languages of the code blocks and the table rows."""
+    text = page.read_text(encoding="utf-8")
+    fences = re.findall(r"^```(\w+)", text, re.MULTILINE)
+    prose = re.sub(r"^```.*?^```", "", text, flags=re.DOTALL | re.MULTILINE)
+    headings = re.findall(r"^(#+) ", prose, re.MULTILINE)
+    return headings, fences, len(re.findall(r"^\|", prose, re.MULTILINE))
+
+
 @pytest.mark.filterwarnings("ignore:.*non-interactive.*")
-@pytest.mark.parametrize("page", PAGES, ids=lambda page: page.name)
+@pytest.mark.parametrize("page", PAGES, ids=page_id)
 def test_examples_run(page, tmp_path, monkeypatch):
-    if page.name == "file.md":
+    if page.name in ("file.md", "files.md"):
         pytest.importorskip("uproot")
     monkeypatch.chdir(tmp_path)
     text = page.read_text(encoding="utf-8")
@@ -46,8 +75,10 @@ def public_names():
                         yield f"{name}.{method}"
 
 
-def test_every_public_name_is_documented():
-    words = set(re.findall(r"\w+", TEXT))
+@pytest.mark.parametrize("folder", FOLDERS, ids=lambda folder: folder.name)
+def test_every_public_name_is_documented(folder):
+    text = "\n".join(page.read_text(encoding="utf-8") for page in folder.glob("*.md"))
+    words = set(re.findall(r"\w+", text))
     internal = {  # used by the plotting code, not by users
         "draw", "matplotlib_kwargs", "entries", "resolved_line_color",
         "resolved_marker_color", "resolved_fill_color", "resolved_fill_alpha",
@@ -57,16 +88,29 @@ def test_every_public_name_is_documented():
         name for name in public_names()
         if name.split(".")[-1] not in words | internal
     })
-    assert not missing, f"Not documented in docs/: {missing}"
+    assert not missing, f"Not documented in {folder.name}/: {missing}"
 
 
-@pytest.mark.parametrize("page", PAGES, ids=lambda page: page.name)
+@pytest.mark.parametrize("page", PAGES, ids=page_id)
 def test_links_exist(page):
     for target in re.findall(r"\]\(([^)]+)\)", page.read_text(encoding="utf-8")):
         if not target.startswith(("http", "#")):
             assert (page.parent / target.split("#")[0]).exists(), target
 
 
-def test_every_page_is_in_the_index():
-    index = (DOCS / "README.md").read_text(encoding="utf-8")
-    assert all(f"({page.name})" in index for page in PAGES if page.name != "README.md")
+@pytest.mark.parametrize("folder", FOLDERS, ids=lambda folder: folder.name)
+def test_every_page_is_in_the_index(folder):
+    index = (folder / "README.md").read_text(encoding="utf-8")
+    pages = {page.name for page in folder.glob("*.md")} - {"README.md"}
+    assert not {page for page in pages if f"({page})" not in index}
+
+
+def test_every_page_is_translated():
+    italian, english = ({page.name for page in folder.glob("*.md")} for folder in FOLDERS)
+    assert italian == set(TRANSLATIONS)
+    assert english == set(TRANSLATIONS.values())
+
+
+@pytest.mark.parametrize("italian, english", TRANSLATIONS.items(), ids=TRANSLATIONS)
+def test_translations_have_the_same_structure(italian, english):
+    assert structure(FOLDERS[0] / italian) == structure(FOLDERS[1] / english)

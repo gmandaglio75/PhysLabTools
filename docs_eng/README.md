@@ -1,0 +1,82 @@
+# PhysLabTools documentation
+
+PhysLabTools contains two Python packages for physics, which can be installed separately:
+
+- **`physanalysis`** analyzes data: histograms, fits, random numbers, statistics, kinematics.
+- **`physcanvas`** draws plots, in a style inspired by ROOT and based on Matplotlib.
+
+ROOT does not need to be installed.
+
+## Pages
+
+| Page | Contents |
+|---|---|
+| [Histograms](histograms.md) | `Histogram1D`, `Histogram2D`, efficiencies |
+| [Functions and random numbers](functions.md) | `Function1D`, `gaus`, `expo`, `pol1`…, `GetRandom` |
+| [Fits](fits.md) | fits of histograms, points and unbinned data |
+| [Statistics](statistics.md) | intervals, limits, toy Monte Carlo, systematic uncertainties |
+| [Kinematics and events](kinematics.md) | four-vectors, phase space, `Events` |
+| [Files](files.md) | saving to NPZ and ROOT |
+| [Plots](plots.md) | `physcanvas`: canvases, styles, objects, export |
+| [Coming from ROOT](from-root.md) | equivalents and differences |
+| [Development](development.md) | how to extend the packages and the documentation |
+
+Two notebooks, in Italian, show complete examples: [the muon lifetime](https://github.com/gmandaglio75/PhysLabTools/blob/main/notebooks/01_vita_media_muone.ipynb) and [signal and background](https://github.com/gmandaglio75/PhysLabTools/blob/main/notebooks/02_segnale_su_fondo.ipynb).
+
+This documentation is also available [in Italian](https://github.com/gmandaglio75/PhysLabTools/blob/main/docs/README.md).
+
+## Installation
+
+Python 3.9 or later is required. The packages are not on PyPI yet: install them from GitHub (`git` is needed).
+
+```bash
+pip install "physanalysis @ git+https://github.com/gmandaglio75/PhysLabTools#subdirectory=physanalysis"
+pip install "physcanvas @ git+https://github.com/gmandaglio75/PhysLabTools#subdirectory=physcanvas"
+```
+
+From a local copy of the repository:
+
+```bash
+pip install ./physanalysis ./physcanvas
+```
+
+> Do not use `pip install physlab` or `physplot`, the old names: on PyPI they belong to other authors.
+
+Some features need optional dependencies, added in square brackets, for example `pip install "./physanalysis[root]"`.
+
+| Package | Extra | Needed for |
+|---|---|---|
+| `physanalysis` | `root` | reading and writing ROOT files |
+| `physanalysis` | `odr` | fits with errors on x without `scipy.odr`, now deprecated (Python 3.10+) |
+| `physcanvas` | `html` | interactive HTML plots |
+| `physcanvas` | `gif` | animations |
+| `physcanvas` | `notebook` | `HistWidget` in Jupyter |
+
+## First example
+
+```python
+import numpy as np
+from physanalysis import Histogram1D, gaus
+
+rng = np.random.default_rng(1)
+h = Histogram1D(rng.normal(5, 0.5, 1000), bins=50, range=(0, 10))
+
+fit = h.Fit(gaus)
+print(fit.report())
+
+ax = h.Draw("E")              # data and fitted curve
+ax.set_xlabel("x")
+```
+
+In Jupyter the plot appears by itself. In a script, add `import matplotlib.pyplot as plt` and `plt.show()`.
+
+## Conventions
+
+- **Arrays.** Data, counts and parameters are NumPy arrays.
+- **Models.** A function to fit always has the form `f(x, parameter1, parameter2, ...)`.
+- **Errors.** Intervals are at 1σ (68.27%) unless stated otherwise.
+- **Four-vectors.** The order is `(E, px, py, pz)`, with c = 1.
+- **Random numbers.** The `rng` argument accepts a seed or a `numpy.random.Generator`. The same seed gives the same numbers.
+- **Capital letters.** Methods starting with a capital letter (`Fit`, `Draw`, `Eval`) follow the names and meaning of ROOT; the others follow Python style.
+
+In Python you can always read the description of an object with `help(Histogram1D)`.

@@ -1,0 +1,58 @@
+site_name: PhysLabTools
+site_description: Data analysis and ROOT-inspired plotting in Python for physics
+site_url: https://gmandaglio75.github.io/PhysLabTools/
+repo_url: https://github.com/gmandaglio75/PhysLabTools
+edit_uri: ""
+docs_dir: docs_eng
+
+exclude_docs: |
+  requirements.txt
+
+theme:
+  name: material
+  language: en
+  font: false  # no fonts loaded from external services
+  features:
+    - content.code.copy
+    - navigation.footer
+    - navigation.top
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: indigo
+      toggle:
+        icon: material/weather-night
+        name: Switch to dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: indigo
+      toggle:
+        icon: material/weather-sunny
+        name: Switch to light mode
+
+plugins:
+  - search
+
+markdown_extensions:
+  - pymdownx.highlight
+  - pymdownx.superfences
+  - toc:
+      permalink: true
+
+validation:
+  links:
+    anchors: warn
+    absolute_links: warn
+    unrecognized_links: warn
+
+nav:
+  - Home: README.md
+  - Histograms: histograms.md
+  - Functions and random numbers: functions.md
+  - Fits: fits.md
+  - Statistics: statistics.md
+  - Kinematics and events: kinematics.md
+  - Files: files.md
+  - Plots: plots.md
+  - Coming from ROOT: from-root.md
+  - Development: development.md

@@ -9,7 +9,7 @@ Physics analysis toolkit built on NumPy and SciPy.
 - toy Monte Carlo studies, profile likelihood and Feldman-Cousins intervals
 - systematic uncertainty bands and template morphing
 
-See the [documentation](../docs/README.md) (in Italian) for a complete guide.
+See the documentation for a complete guide: [English](../docs_eng/README.md), [Italian](../docs/README.md).
 
 ## Installation
 
