@@ -4,6 +4,7 @@ Examples must run, public names must be documented, links must work and every
 page must have a translation with the same structure.
 """
 import inspect
+import json
 import re
 from pathlib import Path
 
@@ -17,7 +18,7 @@ import physanalysis.io
 import physcanvas
 
 ROOT = Path(__file__).parent.parent
-FOLDERS = [ROOT / "docs", ROOT / "docs_eng"]  # Italian, English
+FOLDERS = [ROOT / "docs_ita", ROOT / "docs_eng"]  # Italian, English
 PAGES = [page for folder in FOLDERS for page in sorted(folder.glob("*.md"))]
 TRANSLATIONS = {
     "README.md": "README.md",
@@ -31,6 +32,11 @@ TRANSLATIONS = {
     "grafici.md": "plots.md",
     "da-root.md": "from-root.md",
     "sviluppo.md": "development.md",
+}
+NOTEBOOKS = {
+    "01_vita_media_muone.ipynb": "01_muon_lifetime.ipynb",
+    "02_segnale_su_fondo.ipynb": "02_signal_and_background.ipynb",
+    "03_limite_u_boson.ipynb": "03_u_boson_limit.ipynb",
 }
 BLOCKS = re.compile(r"^```python\n(.*?)^```", re.DOTALL | re.MULTILINE)
 
@@ -115,3 +121,37 @@ def test_every_page_is_translated():
 @pytest.mark.parametrize("italian, english", TRANSLATIONS.items(), ids=TRANSLATIONS)
 def test_translations_have_the_same_structure(italian, english):
     assert structure(FOLDERS[0] / italian) == structure(FOLDERS[1] / english)
+
+
+# --- notebooks ----------------------------------------------------------------
+
+def notebook_contents(path):
+    """Type, number of figures and printed numbers of each cell."""
+    contents = []
+    for cell in json.loads(path.read_text(encoding="utf-8"))["cells"]:
+        outputs = cell.get("outputs", [])
+        printed = "".join("".join(o.get("text", [])) for o in outputs)
+        printed = re.sub(r"physanalysis [\d.]+", "", printed)  # version used
+        contents.append((
+            cell["cell_type"],
+            sum("image/png" in o.get("data", {}) for o in outputs),
+            re.findall(r"\d+(?:\.\d+)?", printed),
+        ))
+    return contents
+
+
+@pytest.mark.parametrize("italian, english", NOTEBOOKS.items(), ids=NOTEBOOKS)
+def test_notebooks_match_in_both_languages(italian, english):
+    pages = ROOT / "notebooks_ita" / italian, ROOT / "notebooks_eng" / english
+    assert notebook_contents(pages[0]) == notebook_contents(pages[1])
+    for page in pages:
+        for cell in json.loads(page.read_text(encoding="utf-8"))["cells"]:
+            assert not any(o["output_type"] == "error" for o in cell.get("outputs", []))
+            if cell["cell_type"] == "markdown":
+                for target in re.findall(r"\]\(([^)]+)\)", "".join(cell["source"])):
+                    assert target.startswith("http") or (page.parent / target).exists(), target
+
+
+def test_every_notebook_is_translated():
+    for folder, names in (("notebooks_ita", NOTEBOOKS), ("notebooks_eng", NOTEBOOKS.values())):
+        assert {page.name for page in (ROOT / folder).glob("*.ipynb")} == set(names)

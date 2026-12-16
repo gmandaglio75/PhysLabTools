@@ -7,7 +7,7 @@ independent packages, each of which can be installed and used on its own:
 
 | Package | Version | Description |
 |---|---|---|
-| [`physanalysis`](physanalysis/) | 0.7.0 | Physics analysis toolkit: histograms, fits, random generation, kinematics |
+| [`physanalysis`](physanalysis/) | 0.8.0 | Physics analysis toolkit: histograms, fits, random generation, kinematics |
 | [`physcanvas`](physcanvas/) | 0.4.0 | ROOT-inspired physics plotting on top of Matplotlib |
 
 Some `physcanvas` features, such as computing a `ParameterScan` from a fit, use
@@ -29,18 +29,24 @@ The packages are not on PyPI yet. Install `physanalysis` before using the
 ## Documentation
 
 The full documentation is on the [website](https://gmandaglio75.github.io/PhysLabTools/)
-and in this repository, in [English](docs_eng/README.md) and [Italian](docs/README.md): histograms,
+and in this repository, in [English](docs_eng/README.md) and [Italian](docs_ita/README.md): histograms,
 functions, fits, statistics, kinematics, files, plots, a guide for ROOT users
 and notes for contributors. All its examples are run by the automatic tests.
 
 ## Tutorials
 
-Teaching notebooks, in Italian, are in [`notebooks`](notebooks/):
+Teaching notebooks, in English ([`notebooks_eng`](notebooks_eng/)) and Italian
+([`notebooks_ita`](notebooks_ita/)):
 
-- [La vita media del muone](notebooks/01_vita_media_muone.ipynb): histograms,
-  chi-square and Poisson fits with few events, and toy Monte Carlo studies.
-- [Segnale su fondo](notebooks/02_segnale_su_fondo.ipynb): signal and background
-  fits, significance, the look-elsewhere effect and Feldman-Cousins limits.
+- The muon lifetime ([English](notebooks_eng/01_muon_lifetime.ipynb),
+  [Italian](notebooks_ita/01_vita_media_muone.ipynb)): histograms, chi-square and
+  Poisson fits with few events, and toy Monte Carlo studies.
+- Signal and background ([English](notebooks_eng/02_signal_and_background.ipynb),
+  [Italian](notebooks_ita/02_segnale_su_fondo.ipynb)): signal and background fits,
+  significance, the look-elsewhere effect and Feldman-Cousins limits.
+- The U boson hidden in the background ([English](notebooks_eng/03_u_boson_limit.ipynb),
+  [Italian](notebooks_ita/03_limite_u_boson.ipynb)): CLs upper limits for a hidden
+  peak, from events to cross section and coupling, inspired by the KLOE search.
 
 ## Tests
 
@@ -49,7 +55,7 @@ With both packages, their optional dependencies and `pytest` installed:
 ```bash
 (cd physanalysis && python -m pytest)
 (cd physcanvas && python -m pytest)
-python -m pytest docs
+python -m pytest docs_ita
 ```
 
 ## Earlier names

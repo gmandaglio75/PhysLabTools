@@ -10,15 +10,15 @@ physanalysis/physanalysis/    codice di analisi
     graph.py                                       punti con errori
     function.py, random.py                         funzioni e numeri casuali
     fit.py, histogram_fit.py, model.py             fit
-    interval.py, statistics.py, toys.py, systematics.py    statistica
+    interval.py, cls.py, statistics.py, toys.py, systematics.py    statistica
     vectors.py, phase_space.py, events.py          cinematica ed eventi
     io.py, _root.py, _draw.py                      file e disegno
 physcanvas/physcanvas/        grafici
 */tests/                      test
-docs/                         documentazione in italiano
+docs_ita/                     documentazione in italiano
 docs_eng/                     documentazione in inglese, da cui nasce il sito
 mkdocs.yml                    configurazione del sito
-notebooks/                    notebook didattici
+notebooks_ita/, notebooks_eng/    notebook didattici nelle due lingue
 ```
 
 I due pacchetti sono **indipendenti**: nessuno dei due importa l'altro al caricamento. `Draw` e `ParameterScan.from_fit` lo fanno solo quando vengono chiamati.
@@ -29,7 +29,7 @@ I due pacchetti sono **indipendenti**: nessuno dei due importa l'altro al carica
 pip install -e "./physanalysis[root,odr,dev]" -e "./physcanvas[dev,html,gif,notebook]"
 (cd physanalysis && python -m pytest)
 (cd physcanvas && python -m pytest)
-python -m pytest docs
+python -m pytest docs_ita
 ```
 
 GitHub esegue gli stessi controlli a ogni caricamento, su Linux, macOS e Windows e con le versioni minime delle dipendenze.
@@ -46,12 +46,12 @@ Una funzionalità vale la pena se serve in un corso o in una tesi e se si può v
 
 ## Come è controllata la documentazione
 
-`docs/test_docs.py`, per entrambe le lingue:
+`docs_ita/test_docs.py`, per entrambe le lingue:
 
 - **esegue tutti i blocchi** `python` di ogni pagina, nell'ordine, in una cartella temporanea;
 - segnala classi, funzioni e metodi pubblici **non documentati**;
 - controlla che i collegamenti tra file esistano;
-- controlla che ogni pagina abbia una traduzione con le stesse sezioni e gli stessi esempi.
+- controlla che ogni pagina abbia una traduzione con le stesse sezioni e gli stessi esempi, e che i notebook nelle due lingue abbiano le stesse celle e gli stessi risultati numerici.
 
 Ogni pagina è indipendente: il primo blocco deve importare ciò che serve. Per testo da non eseguire usa `bash` o `text`.
 
@@ -66,4 +66,4 @@ mkdocs serve
 
 ## Nuova pagina o nuovo notebook
 
-Per una pagina, crea il file `.md` in `docs/` e la traduzione in `docs_eng/`, poi aggiungili alla tabella dei due `README.md`, al menu in `mkdocs.yml` e all'elenco delle traduzioni in `docs/test_docs.py`. Per un notebook, salvalo in `notebooks/` già eseguito, così si legge su GitHub con i risultati, e collegalo dal README principale.
+Per una pagina, crea il file `.md` in `docs_ita/` e la traduzione in `docs_eng/`, poi aggiungili alla tabella dei due `README.md`, al menu in `mkdocs.yml` e all'elenco delle traduzioni in `docs_ita/test_docs.py`. Per un notebook, salvalo in `notebooks_ita/` e la traduzione in `notebooks_eng/`, già eseguiti, così si leggono su GitHub con i risultati. Aggiungi la coppia all'elenco in `docs_ita/test_docs.py` e collegali dal README principale.

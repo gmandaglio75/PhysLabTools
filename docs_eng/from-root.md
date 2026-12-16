@@ -34,6 +34,7 @@
 | `TLorentzVector` | `LorentzVector`, or arrays `(E, px, py, pz)` |
 | `TGenPhaseSpace` | `GenPhaseSpace` |
 | `TFeldmanCousins` | `feldman_cousins` |
+| `TLimit::ComputeLimit(s, b, d)` | `cls_test(d, b, s)`; `cls_limit(d, b, s)` finds the limit directly |
 | `TTree` | `Events` |
 
 ## Important differences

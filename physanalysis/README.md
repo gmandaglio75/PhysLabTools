@@ -7,10 +7,10 @@ Physics analysis toolkit built on NumPy and SciPy.
 - binned (chi-square, Poisson likelihood, ODR) and unbinned fits, with chi-square, pulls and confidence bands
 - random generation from arbitrary 1D and 2D distributions
 - phase-space generation and relativistic kinematics
-- toy Monte Carlo studies, profile likelihood and Feldman-Cousins intervals
+- toy Monte Carlo studies, profile likelihood and Feldman-Cousins intervals, CLs upper limits
 - systematic uncertainty bands and template morphing
 
-See the documentation for a complete guide: [English](../docs_eng/README.md), [Italian](../docs/README.md).
+See the documentation for a complete guide: [English](../docs_eng/README.md), [Italian](../docs_ita/README.md).
 
 ## Installation
 

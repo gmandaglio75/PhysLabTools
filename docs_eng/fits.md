@@ -11,7 +11,7 @@
 | points, with full control of the options | `Fit(..., yerr=...)`, also with `method="odr"` |
 | single measurements, without a histogram | `UnbinnedFit` |
 
-With **few events per bin** the chi-square gives biased results: use the Poisson likelihood, which is the default in `h.Fit`. The [first notebook](https://github.com/gmandaglio75/PhysLabTools/blob/main/notebooks/01_vita_media_muone.ipynb) (in Italian) explains why.
+With **few events per bin** the chi-square gives biased results: use the Poisson likelihood, which is the default in `h.Fit`. The [first notebook](https://github.com/gmandaglio75/PhysLabTools/blob/main/notebooks_eng/01_muon_lifetime.ipynb) explains why.
 
 ## Fitting a histogram
 

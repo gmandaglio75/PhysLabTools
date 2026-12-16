@@ -27,6 +27,51 @@ low, high = feldman_cousins(4, 3.0, confidence_level=0.90)       # observed, exp
 - It reproduces the tables of the original paper (Phys. Rev. D 57, 3873).
 - The background is assumed to be known **exactly**: its uncertainty is not included.
 
+## Limits with the CLs method
+
+Upper limit on a signal of known shape, for example a peak hidden in a spectrum. It uses the whole histogram, like ROOT's `TLimit`.
+
+```python
+import numpy as np
+from physanalysis import Histogram1D, cls_limit, cls_test
+
+rng = np.random.default_rng(1)
+edges = np.linspace(0, 10, 21)
+centers = 0.5 * (edges[1:] + edges[:-1])
+peak = np.exp(-0.5 * ((centers - 5) / 0.7) ** 2)
+
+background = Histogram1D(counts=np.full(20, 8.0), edges=edges)       # expected events
+signal = Histogram1D(counts=peak / peak.sum(), edges=edges)          # area 1
+data = Histogram1D(counts=rng.poisson(8.0, 20), edges=edges)
+
+limit = cls_limit(data, background, signal, confidence_level=0.90)
+print(limit.report())
+limit.observed                           # maximum number of signal events
+limit.expected, limit.band_1sigma, limit.band_2sigma
+```
+
+- The limit is the factor by which `signal` must be multiplied. If `signal` has area 1, it is a number of events.
+- `expected` is the median limit that would be obtained without signal; the two bands contain 68% and 95% of the experiments.
+- `background_error=0.02` and `signal_error=0.05` add relative uncertainties on the normalizations, here 2% and 5%. Uncertainties on the *shape* are not included.
+- With `None` instead of the data only the expected limit is computed.
+- Arrays can be given instead of histograms or, for a single count, numbers: `cls_limit(6, 7.4, 1)`.
+
+To test a specific signal, predicted by a theory:
+
+```python
+test = cls_test(data, background, signal.scale(30))
+test.CLs, test.CLb, test.CLsb            # excluded at 90% if CLs < 0.1
+```
+
+The results are of type `CLsLimit` and `CLsResult`. The probabilities are computed without simulations, so they do not fluctuate from one call to the next. The [third notebook](https://github.com/gmandaglio75/PhysLabTools/blob/main/notebooks_eng/03_u_boson_limit.ipynb) shows a complete analysis.
+
+| | Feldman-Cousins | CLs |
+|---|---|---|
+| Data | one count | one count or a histogram |
+| Result | interval or limit | only an upper limit |
+| Coverage | as stated, or slightly more | higher than stated, for caution |
+| Uncertainties | not included | on the normalizations |
+
 ## Intervals from the likelihood
 
 With few data the errors are not symmetric. The profile likelihood computes them from the real shape of the curve:
@@ -77,7 +122,7 @@ full = h.Fit(model, p0=[5, 5, 0.3, *background_only.parameters])
 q, p = likelihood_ratio_test(full.nll, background_only.nll, n_extra_params=1)
 ```
 
-If the position and width of the signal are fixed in advance, the significance is about √q. If you search for the best peak instead, it must be corrected: see the [second notebook](https://github.com/gmandaglio75/PhysLabTools/blob/main/notebooks/02_segnale_su_fondo.ipynb) (in Italian).
+If the position and width of the signal are fixed in advance, the significance is about √q. If you search for the best peak instead, it must be corrected: see the [second notebook](https://github.com/gmandaglio75/PhysLabTools/blob/main/notebooks_eng/02_signal_and_background.ipynb).
 
 ## Toy Monte Carlo
 

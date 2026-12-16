@@ -50,7 +50,7 @@ jobs:
         working-directory: physcanvas
         run: python -m pytest -rs | tee ../physcanvas.log
       - name: Test the documentation
-        run: python -m pytest -rs docs | tee docs.log
+        run: python -m pytest -rs docs_ita | tee docs.log
       - name: Check that no test was skipped
         run: |
           if grep -E "[0-9]+ skipped" physanalysis.log physcanvas.log docs.log; then

@@ -27,6 +27,51 @@ basso, alto = feldman_cousins(4, 3.0, confidence_level=0.90)     # osservati, fo
 - Riproduce le tabelle dell'articolo originale (Phys. Rev. D 57, 3873).
 - Il fondo è considerato noto **esattamente**: la sua incertezza non è inclusa.
 
+## Limiti con il metodo CLs
+
+Limite superiore su un segnale di forma nota, per esempio un picco nascosto in uno spettro. Usa l'intero istogramma, come `TLimit` di ROOT.
+
+```python
+import numpy as np
+from physanalysis import Histogram1D, cls_limit, cls_test
+
+rng = np.random.default_rng(1)
+bordi = np.linspace(0, 10, 21)
+centri = 0.5 * (bordi[1:] + bordi[:-1])
+picco = np.exp(-0.5 * ((centri - 5) / 0.7) ** 2)
+
+fondo = Histogram1D(counts=np.full(20, 8.0), edges=bordi)            # eventi attesi
+segnale = Histogram1D(counts=picco / picco.sum(), edges=bordi)       # area 1
+dati = Histogram1D(counts=rng.poisson(8.0, 20), edges=bordi)
+
+limite = cls_limit(dati, fondo, segnale, confidence_level=0.90)
+print(limite.report())
+limite.observed                          # numero massimo di eventi di segnale
+limite.expected, limite.band_1sigma, limite.band_2sigma
+```
+
+- Il limite è il fattore per cui moltiplicare `segnale`. Se `segnale` ha area 1, è un numero di eventi.
+- `expected` è il limite mediano che si otterrebbe senza segnale; le due bande contengono il 68% e il 95% degli esperimenti.
+- `background_error=0.02` e `signal_error=0.05` aggiungono incertezze relative sulle normalizzazioni, qui il 2% e il 5%. Le incertezze sulla *forma* non sono incluse.
+- Con `None` al posto dei dati si calcola solo il limite atteso.
+- Al posto degli istogrammi si possono dare array o, per un solo conteggio, numeri: `cls_limit(6, 7.4, 1)`.
+
+Per provare un segnale preciso, previsto da una teoria:
+
+```python
+prova = cls_test(dati, fondo, segnale.scale(30))
+prova.CLs, prova.CLb, prova.CLsb         # escluso al 90% se CLs < 0.1
+```
+
+I risultati sono di tipo `CLsLimit` e `CLsResult`. Le probabilità sono calcolate senza simulazioni, quindi non fluttuano da una chiamata all'altra. Il [terzo notebook](../notebooks_ita/03_limite_u_boson.ipynb) mostra un'analisi completa.
+
+| | Feldman-Cousins | CLs |
+|---|---|---|
+| Dati | un conteggio | un conteggio o un istogramma |
+| Risultato | intervallo o limite | solo limite superiore |
+| Copertura | quella dichiarata, o poco più | più alta di quella dichiarata, per prudenza |
+| Incertezze | non incluse | sulle normalizzazioni |
+
 ## Intervalli dalla verosimiglianza
 
 Con pochi dati gli errori non sono simmetrici. Il profilo di verosimiglianza li calcola dalla forma reale della curva:
@@ -77,7 +122,7 @@ completo = h.Fit(modello, p0=[5, 5, 0.3, *solo_fondo.parameters])
 q, p = likelihood_ratio_test(completo.nll, solo_fondo.nll, n_extra_params=1)
 ```
 
-Se posizione e larghezza del segnale sono fissate in anticipo, la significatività è circa √q. Se invece si cerca il picco migliore, va corretta: vedi il [secondo notebook](../notebooks/02_segnale_su_fondo.ipynb).
+Se posizione e larghezza del segnale sono fissate in anticipo, la significatività è circa √q. Se invece si cerca il picco migliore, va corretta: vedi il [secondo notebook](../notebooks_ita/02_segnale_su_fondo.ipynb).
 
 ## Toy Monte Carlo
 

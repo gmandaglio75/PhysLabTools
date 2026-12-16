@@ -11,7 +11,7 @@
 | punti, con controllo completo delle opzioni | `Fit(..., yerr=...)`, anche con `method="odr"` |
 | singole misure, senza istogramma | `UnbinnedFit` |
 
-Con **pochi eventi per bin** il chi quadro dà risultati distorti: serve la verosimiglianza di Poisson, già predefinita in `h.Fit`. Il [primo notebook](../notebooks/01_vita_media_muone.ipynb) spiega perché.
+Con **pochi eventi per bin** il chi quadro dà risultati distorti: serve la verosimiglianza di Poisson, già predefinita in `h.Fit`. Il [primo notebook](../notebooks_ita/01_vita_media_muone.ipynb) spiega perché.
 
 ## Fit di un istogramma
 

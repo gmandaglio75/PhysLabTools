@@ -10,15 +10,15 @@ physanalysis/physanalysis/    analysis code
     graph.py                                       points with errors
     function.py, random.py                         functions and random numbers
     fit.py, histogram_fit.py, model.py             fits
-    interval.py, statistics.py, toys.py, systematics.py    statistics
+    interval.py, cls.py, statistics.py, toys.py, systematics.py    statistics
     vectors.py, phase_space.py, events.py          kinematics and events
     io.py, _root.py, _draw.py                      files and drawing
 physcanvas/physcanvas/        plots
 */tests/                      tests
-docs/                         documentation in Italian
+docs_ita/                     documentation in Italian
 docs_eng/                     documentation in English, source of the website
 mkdocs.yml                    website configuration
-notebooks/                    teaching notebooks
+notebooks_ita/, notebooks_eng/    teaching notebooks in both languages
 ```
 
 The two packages are **independent**: neither imports the other when loaded. `Draw` and `ParameterScan.from_fit` do so only when they are called.
@@ -29,7 +29,7 @@ The two packages are **independent**: neither imports the other when loaded. `Dr
 pip install -e "./physanalysis[root,odr,dev]" -e "./physcanvas[dev,html,gif,notebook]"
 (cd physanalysis && python -m pytest)
 (cd physcanvas && python -m pytest)
-python -m pytest docs
+python -m pytest docs_ita
 ```
 
 GitHub runs the same checks at every push, on Linux, macOS and Windows and with the minimum versions of the dependencies.
@@ -46,12 +46,12 @@ A feature is worthwhile if it is useful in a course or a thesis and if it can be
 
 ## How the documentation is checked
 
-`docs/test_docs.py`, for both languages:
+`docs_ita/test_docs.py`, for both languages:
 
 - **runs all `python` blocks** of every page, in order, in a temporary folder;
 - reports public classes, functions and methods that are **not documented**;
 - checks that the links between files exist;
-- checks that each page has a translation with the same sections and examples.
+- checks that each page has a translation with the same sections and examples, and that the notebooks in the two languages have the same cells and numerical results.
 
 Each page is independent: its first block must import what it needs. For text that must not be run, use `bash` or `text`.
 
@@ -66,4 +66,4 @@ mkdocs serve
 
 ## New page or new notebook
 
-For a page, create the `.md` file in `docs/` and its translation in `docs_eng/`, add them to the table in both `README.md` files, to the menu in `mkdocs.yml` and to the list of translations in `docs/test_docs.py`. For a notebook, save it in `notebooks/` already executed, so that it can be read on GitHub with its results, and link it from the main README.
+For a page, create the `.md` file in `docs_ita/` and its translation in `docs_eng/`, add them to the table in both `README.md` files, to the menu in `mkdocs.yml` and to the list of translations in `docs_ita/test_docs.py`. For a notebook, save it in `notebooks_ita/` and its translation in `notebooks_eng/`, already executed, so that they can be read on GitHub with their results. Add the pair to the list in `docs_ita/test_docs.py` and link them from the main README.
