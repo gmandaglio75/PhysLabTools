@@ -7,6 +7,8 @@ ROOT-inspired physics plotting on top of Matplotlib.
 - confidence and systematic bands, likelihood scans and pull plots
 - export to HTML, SVG and other formats
 
+See the [documentation](../docs/grafici.md) (in Italian) for a complete guide.
+
 ## Installation
 
 From the root of the PhysLabTools repository:

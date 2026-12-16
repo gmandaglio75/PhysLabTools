@@ -49,9 +49,11 @@ jobs:
       - name: Test physcanvas
         working-directory: physcanvas
         run: python -m pytest -rs | tee ../physcanvas.log
+      - name: Test the documentation
+        run: python -m pytest -rs docs | tee docs.log
       - name: Check that no test was skipped
         run: |
-          if grep -E "[0-9]+ skipped" physanalysis.log physcanvas.log; then
+          if grep -E "[0-9]+ skipped" physanalysis.log physcanvas.log docs.log; then
             echo "::error::Some tests were skipped; all optional dependencies should be installed here."
             exit 1
           fi

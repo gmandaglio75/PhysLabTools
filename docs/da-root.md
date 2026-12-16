@@ -1,0 +1,46 @@
+# Per chi viene da ROOT
+
+[Indice](README.md)
+
+## Corrispondenze
+
+| ROOT | PhysLabTools |
+|---|---|
+| `TH1D h("h", "", 50, 0, 10)` | `h = Histogram1D(bins=50, range=(0, 10))` |
+| `h.Fill(x)`, `h.Fill(x, w)` | `h.fill(x)`, `h.fill(x, weights=w)`, anche con array |
+| `h.Draw("E")`, `h.Draw("same")` | uguale |
+| `h.Fit("gaus")` | `h.Fit(gaus, method="chi2")` |
+| `h.Fit("gaus", "L")` | `h.Fit(gaus)` |
+| `h.Fit(f, "", "", 4, 6)` | `h.Fit(f, 4, 6)` |
+| `h.Integral(bin1, bin2)` | `h.Integral(x1, x2)` |
+| `h.Integral("width")` | `h.Integral(width=True)` |
+| `h.GetBinContent(i)`, `h.GetBinError(i)` | `h.counts[i - 1]`, `h.errors[i - 1]` |
+| `h.GetMean()`, `h.GetStdDev()` | `h.mean`, `h.std` |
+| `h.Scale(k)`, `h.Rebin(n)` | `h.scale(k, inplace=True)`, `h.rebin(n, inplace=True)` |
+| `h.Interpolate(x)`, `h.GetCumulative()`, `h.GetRandom()` | uguale |
+| `TF1 f("f", "gaus", 0, 10)` | `f = gaus(0, 10)` |
+| `TF1` con una formula | `Function1D(funzione_python, 0, 10)` |
+| `f.Eval(x)`, `f.Integral(a, b)`, `f.IntegralError(a, b)` | uguale |
+| `f.SetParameters`, `FixParameter`, `SetParLimits`, `ReleaseParameter` | uguale, anche per nome |
+| `"gaus(0)+pol1(3)"` | `gaus + pol1` |
+| `TH2D`, `ProjectionX()` | `Histogram2D`, `project_x()` |
+| `TEfficiency` | `Efficiency` |
+| `TGraphErrors` | `GraphErrors` di `physcanvas` |
+| `THStack`, `TLegend`, `TCanvas` | `HistStack`, `Legend`, `Canvas` |
+| `TLorentzVector` | `LorentzVector`, o array `(E, px, py, pz)` |
+| `TGenPhaseSpace` | `GenPhaseSpace` |
+| `TFeldmanCousins` | `feldman_cousins` |
+| `TTree` | `Events` |
+
+## Differenze importanti
+
+1. **Metodo del fit.** ROOT usa il chi quadro senza i bin vuoti; `h.Fit` usa Poisson per gli istogrammi non pesati. Con pochi eventi i risultati sono diversi.
+2. **Media sui bin.** La funzione è mediata su ogni bin, come con l'opzione `"I"` di ROOT.
+3. **Limiti di `Integral`.** Sono valori di x, non numeri di bin.
+4. **Numerazione dei bin.** Parte da 0, come in Python, e non da 1. Underflow e overflow sono a parte.
+5. **Niente formule come testo.** Si passano funzioni Python.
+6. **`breit_wigner`.** `Constant` è l'altezza del picco; in ROOT è l'area.
+7. **Ordine dei quadrivettori.** L'energia è la prima componente; in `TLorentzVector` è l'ultima.
+8. **Operazioni.** `scale`, `rebin` e `normalize` creano un nuovo istogramma, salvo `inplace=True`.
+
+Non ci sono equivalenti di `TProfile`, `TSpectrum`, `Chi2Test` e `KolmogorovTest`. Per unfolding, RooFit e TMVA conviene usare pacchetti dedicati.

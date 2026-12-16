@@ -352,8 +352,8 @@ class MorphedTemplate:
     - θ = +1 → up variation
     - θ = -1 → down variation
 
-    Smooth interpolation uses a cubic spline in θ, constrained to match
-    the nominal and variation histograms at θ = 0, ±1.
+    The interpolation is linear in θ, with different slopes for positive and
+    negative values, and is extrapolated beyond ±1.
 
     This is used in template fits where systematic uncertainties are
     floated as continuous nuisance parameters.
@@ -388,7 +388,7 @@ class MorphedTemplate:
         """Return interpolated counts at nuisance value ``theta``.
 
         Uses linear interpolation with the convention that:
-        - |theta| ≤ 1 → smoothly interpolated between nominal and variation
+        - |theta| ≤ 1 → interpolated between nominal and variation
         - |theta| > 1 → linearly extrapolated beyond the variation
 
         Parameters
@@ -409,7 +409,7 @@ class MorphedTemplate:
         else:
             delta = self._dn - nom
 
-        # Smooth: use |theta|, extrapolate linearly beyond 1
+        # Linear in |theta|, also beyond 1
         alpha = abs(theta)
         morphed = nom + alpha * delta
         return morphed

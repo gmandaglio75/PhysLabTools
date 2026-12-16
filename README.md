@@ -26,6 +26,12 @@ pip install ./physanalysis ./physcanvas    # both
 The packages are not on PyPI yet. Install `physanalysis` before using the
 `physanalysis` or `all` extras of `physcanvas`.
 
+## Documentation
+
+The full documentation, in Italian, is in [`docs`](docs/README.md): histograms,
+functions, fits, statistics, kinematics, files, plots, a guide for ROOT users
+and notes for contributors. All its examples are run by the automatic tests.
+
 ## Tutorials
 
 Teaching notebooks, in Italian, are in [`notebooks`](notebooks/):
@@ -37,11 +43,12 @@ Teaching notebooks, in Italian, are in [`notebooks`](notebooks/):
 
 ## Tests
 
-With both packages and `pytest` installed:
+With both packages, their optional dependencies and `pytest` installed:
 
 ```bash
 (cd physanalysis && python -m pytest)
 (cd physcanvas && python -m pytest)
+python -m pytest docs
 ```
 
 ## Earlier names

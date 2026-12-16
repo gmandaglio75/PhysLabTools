@@ -1,0 +1,230 @@
+# Grafici con `physcanvas`
+
+[Indice](README.md)
+
+Per un grafico veloce bastano `h.Draw()` e `f.Draw()`, descritti in [Istogrammi](istogrammi.md) e [Funzioni](funzioni.md). Questa pagina riguarda i grafici più curati.
+
+`physcanvas` funziona anche senza `physanalysis`: accetta qualsiasi oggetto con gli stessi attributi, per esempio `counts` ed `edges` per un istogramma.
+
+## `Canvas`
+
+```python
+import numpy as np
+from physanalysis import Efficiency, Fit, Histogram1D, Histogram2D, SystematicBand, ToyStudy, gaus
+from physcanvas import Canvas, ConfidenceBand, Function, GraphErrors, HistPlot
+
+rng = np.random.default_rng(1)
+h = Histogram1D(rng.normal(5, 0.5, 1000), bins=50, range=(0, 10))
+fit = h.Fit(gaus)
+
+with Canvas("Distribuzione di massa", style="root") as c:
+    c.draw(HistPlot(h, label="dati").color("black"), option="E")
+    c.draw(ConfidenceBand.from_fit(fit, label="banda a 1σ").fill_color("red").fill_alpha(0.2))
+    c.draw(Function.from_fit(fit, label="fit").color("red"))
+    c.x_title("Massa [GeV]")
+    c.y_title("Eventi")
+    c.legend()
+    c.save(["massa.pdf", "massa.png"])
+    c.show()
+```
+
+> **Il blocco `with` chiude la figura quando finisce.** Per vederla, chiama `c.show()` prima della fine, anche in Jupyter.
+
+| Metodo | Uso |
+|---|---|
+| `draw(oggetto, option=)` | disegna un oggetto o direttamente un istogramma |
+| `graph(x, y)`, `graph_errors(x, y, xerr=, yerr=)` | scorciatoie per i grafici di punti |
+| `title`, `x_title`, `y_title` | titoli |
+| `x_range(a, b)`, `y_range(a, b)`, `logx()`, `logy()` | assi |
+| `grid()`, `minor_ticks()` | griglia e tacche secondarie |
+| `annotate(testo, x=, y=, bold=)` | testo; le coordinate vanno da 0 a 1 |
+| `legend()` | legenda degli oggetti con `label` |
+| `twin_y(titolo)` | secondo asse y, restituisce un nuovo `Canvas` |
+| `save(file)`, `show()`, `close()`, `tight_layout()` | uscita |
+
+`c.axes` e `c.figure` sono gli oggetti di Matplotlib: si può usare qualsiasi suo comando. `Canvas(ax=...)` disegna su assi già esistenti.
+
+### Legenda personalizzata
+
+```python
+from physcanvas import Legend
+
+with Canvas() as c:
+    punti = HistPlot(h)
+    c.draw(punti, option="E")
+    c.legend(Legend().position("upper left").title("Campioni").frame(False)
+             .font_size(10).columns(1).alpha(0.8).add(punti, "dati"))
+```
+
+## Stili e colori
+
+```python
+from physcanvas import Palette, Style, available_styles, style_preset
+
+available_styles()                       # default, publication, lecture, root, atlas, cms, minimal
+style_preset("lecture")                  # parametri di Matplotlib
+Palette.available()                      # okabe_ito, wong, atlas, cms, tab10, grayscale
+
+with Canvas(palette="okabe_ito") as c:   # un colore diverso per ogni oggetto
+    c.draw(HistPlot(h))
+    c.draw(HistPlot(h.scale(0.5)))
+
+p = Palette("okabe_ito")
+p.next(), p[2], p.reset()
+Palette.colors("cms")                    # l'elenco dei colori
+```
+
+- `lecture` ha caratteri grandi, adatti alla proiezione. `okabe_ito` è distinguibile anche da chi è daltonico.
+- Gli stili `atlas` e `cms` imitano solo l'aspetto: non usare i nomi delle collaborazioni su dati che non sono loro.
+
+Ogni oggetto si modifica con metodi concatenabili: `color`, `alpha`, `line_color`, `line_style`, `line_width`, `marker_color`, `marker_style`, `marker_size`, `fill_color`, `fill_alpha`, `error_color`, `error_width`, `error_capsize`, `set_label`.
+
+`Style` raccoglie le stesse impostazioni, per riusarle: `HistPlot(h, style=Style(color="navy", line_width=2))`. I nomi sono gli stessi dei metodi, tranne `marker` (simbolo), `capsize` ed `error_line_width`. Un oggetto `Style` non si modifica: `updated(...)` ne crea uno nuovo.
+
+## Oggetti e opzioni
+
+L'opzione si passa a `c.draw(oggetto, option="...")`. Le lettere si combinano.
+
+| Oggetto | Disegna | Opzioni |
+|---|---|---|
+| `HistPlot(h)` | istogramma | `"H"` contorno (predefinita), `"HF"` pieno, `"E"` punti con errori |
+| `Hist2DPlot(h2)` | mappa a colori | `"Z"` scala dei colori (predefinita) |
+| `Graph(x, y)` | linea e punti | `"L"`, `"P"`, `"LP"` (predefinita) |
+| `GraphErrors(x, y, xerr=, yerr=)` | punti con errori | `"P"` (predefinita), `"L"`, `"LP"` |
+| `Function(f, xmin, xmax, parameters=)` | curva | |
+| `Function2D(f, xmin, xmax, ymin, ymax)` | mappa di f(x, y) | `"Z"` (predefinita), `"C"` curve di livello |
+| `ConfidenceBand(x, basso, alto)` | banda | `"L"` aggiunge i bordi |
+| `HistStack()` | istogrammi impilati | `"F"` (predefinita), `"L"` contorni, `"E"` errori totali |
+| `EffPlot(eff)` | efficienza | `"P"` (predefinita), `"L"`, `"B"` linea a 1 |
+| `SystematicBandPlot(banda)` | banda sistematica | `"S"` piena, senza tratteggio |
+| `PullPlot(nomi, pull)` | pull dei parametri | `"B"` barre (predefinita), `"P"` punti, `"S"` fasce a 1σ e 2σ |
+
+In `HistPlot` l'opzione `"E"` prevale sulle altre. Per avere istogramma pieno *e* punti, disegnalo due volte.
+
+```python
+from physcanvas import EffPlot, Function2D, Graph, Hist2DPlot, HistStack, SystematicBandPlot
+
+h2 = Histogram2D(rng.normal(size=2000), rng.normal(size=2000), bins=(30, 30))
+with Canvas() as c:
+    c.draw(Hist2DPlot(h2).colormap("viridis").colorbar_title("Eventi"))
+
+with Canvas() as c:
+    c.draw(Function2D(lambda x, y: np.exp(-x**2 - y**2), -2, 2, -2, 2)
+           .resolution(100, 100).colormap("plasma").clim(0, 1), option="ZC")
+
+pila = HistStack().add(h.scale(0.3), label="fondo", color="C0").add(h, label="segnale", color="C1")
+banda = SystematicBand(h).add("scala", np.full(h.n_bins, 0.05), relative=True)
+with Canvas() as c:
+    c.draw(pila, option="FE")
+    c.draw(SystematicBandPlot(banda, include_stat=False).color("gray"))
+    c.legend()
+pila.total, pila.total_errors, pila.edges
+
+totale = Histogram1D(counts=np.full(10, 50), edges=np.arange(11.0))
+passati = Histogram1D(counts=rng.binomial(50, 0.8, 10), edges=np.arange(11.0))
+with Canvas() as c:
+    c.draw(EffPlot(Efficiency(passati, totale)), option="PB")
+
+with Canvas() as c:
+    c.draw(Graph([0, 1, 2], [0, 1, 4]).marker_style("s"), option="LP")
+```
+
+Altri metodi: `Function.from_fit`, `evaluate`, `sample`, `n_points`, `npoints`, `x_range`, `set_parameter`, `set_parameters`; `Function2D.log_scale`; `ConfidenceBand.from_fit`, `edges`.
+
+### Linee, testo e forme
+
+```python
+from physcanvas import Arrow, Band, Box, HLine, Line, Text, VLine
+
+with Canvas() as c:
+    c.draw(h)
+    c.draw(HLine(50).line_style("--"))
+    c.draw(VLine(5).color("red"))
+    c.draw(Band(4, 6).fill_color("gold").fill_alpha(0.2))        # orientation="horizontal" per y
+    c.draw(Box(1, 10, 3, 40).fill_color("lightblue"))
+    c.draw(Line(0, 0, 4, 40))
+    c.draw(Arrow(8, 60, 5.5, 70))
+    c.draw(Text(0.05, 0.9, "nota", coordinates="axes"))
+```
+
+## Due riquadri: `CanvasSplit`
+
+Riquadro principale sopra, rapporto o pull sotto, con lo stesso asse x.
+
+```python
+from physcanvas import CanvasSplit
+
+with CanvasSplit(ratio=0.3, top_title="Dati e fit") as (sopra, sotto):
+    sopra.draw(HistPlot(h, label="dati").color("black"), option="E")
+    sopra.draw(Function.from_fit(fit, label="fit").color("red"))
+    sopra.y_title("Eventi")
+    sopra.legend()
+    sotto.draw(GraphErrors(h.centers, fit.pulls, yerr=1.0).color("black"))
+    sotto.draw(HLine(0))
+    sotto.x_title("Massa [GeV]")
+    sotto.y_title("Pull")
+    sopra.save("pull.png")               # salva entrambi i riquadri
+```
+
+## Riquadro con i numeri: `StatsBox`
+
+```python
+from physcanvas import StatsBox
+
+with Canvas() as c:
+    c.draw(h)
+    c.draw(StatsBox(h, position="upper right"))                  # eventi, media, deviazione
+    c.draw(StatsBox(fit, parameter_names=fit.parameter_names, position="upper left"))
+    c.draw(StatsBox.from_dict({"Run": "42"}, position="lower left").add_line("di prova"))
+```
+
+`clear()` toglie tutte le righe.
+
+## Verosimiglianza e toy
+
+```python
+from physcanvas import ParameterScan, PullPlot, ScanAnimation, ScanPlot
+
+scansione = ParameterScan.from_fit(fit, parameter=1, n_points=30)
+scansione.interval_1sigma, scansione.interval_2sigma
+with Canvas() as c:
+    c.draw(scansione)
+    c.x_title("Media")
+    c.y_title("−2 Δ ln L")
+
+x = np.arange(10.0)
+studio = ToyStudy(lambda y: Fit(lambda x, a: a + 0 * x, x, y, p0=[20], method="poisson"),
+                  lambda: rng.poisson(20, 10).astype(float), 50, true_values=[20]).run()
+with Canvas() as c:
+    c.draw(PullPlot.from_toy_study(studio), option="PS")
+    c.draw(PullPlot.from_fit(fit, true_values=[80, 5, 0.5]))
+```
+
+- `ScanPlot(x, delta)` e `ParameterScan.from_arrays(x, delta)` disegnano una scansione già calcolata. Ricevono Δ(−ln L), come la restituisce `delta_nll_scan`, e mostrano −2Δ ln L: 1σ è a 1 e 2σ a 4.
+- `ScanAnimation([(x, delta), ...]).to_gif("scansioni.gif")` crea un'animazione (richiede Pillow).
+
+## Esportare
+
+```python
+from physcanvas import export_html, export_multi, export_svg
+
+with Canvas() as c:
+    c.draw(h)
+    export_svg(c, "grafico")
+    export_html(c, "grafico", title="Massa")                     # interattivo con mpld3
+    export_multi(c, "figura", formats=["pdf", "png"], dpi=200)
+```
+
+Senza `mpld3`, o con `interactive=False`, la pagina HTML contiene un'immagine.
+
+## Esplorare in Jupyter: `HistWidget`
+
+```python
+from physcanvas import HistWidget
+
+widget = HistWidget(h, x_label="Massa [GeV]", y_label="Eventi")
+c = widget.to_canvas(rebin=2, x_min=3, x_max=7, log_y=True)      # versione fissa
+c.close()
+```
+
+In un notebook, `widget.show()` mostra i cursori per unire i bin, cambiare l'intervallo e passare alla scala logaritmica. Richiede `ipywidgets`.
