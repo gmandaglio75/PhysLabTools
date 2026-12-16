@@ -7,6 +7,7 @@
 ```text
 physanalysis/physanalysis/    analysis code
     histogram.py, histogram2d.py, efficiency.py    histograms
+    graph.py                                       points with errors
     function.py, random.py                         functions and random numbers
     fit.py, histogram_fit.py, model.py             fits
     interval.py, statistics.py, toys.py, systematics.py    statistics

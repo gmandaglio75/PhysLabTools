@@ -3,6 +3,7 @@
 Physics analysis toolkit built on NumPy and SciPy.
 
 - 1D and 2D histograms with error propagation, and efficiencies
+- measured points with errors on x and y
 - binned (chi-square, Poisson likelihood, ODR) and unbinned fits, with chi-square, pulls and confidence bands
 - random generation from arbitrary 1D and 2D distributions
 - phase-space generation and relativistic kinematics
@@ -45,7 +46,7 @@ print(fit.report())
 
 ## Working as in ROOT
 
-Histograms and functions have methods with the names used in ROOT, as
+Histograms, measured points and functions have methods with the names used in ROOT, as
 shortcuts for the classes of the package. `Draw` also needs `physcanvas`.
 
 ```python
@@ -68,15 +69,15 @@ ax = h.Draw("E")                                  # data and last fit
 ax.set_xlabel("mass [GeV]")                       # a Matplotlib axes
 ```
 
-| Method | `Histogram1D` | `Function1D` |
-|---|---|---|
-| `Draw(option)` | yes | yes |
-| `Fit(function, xmin, xmax)` | yes | |
-| `Eval(x)` | `Interpolate(x)` | yes |
-| `Integral(a, b)` | yes | yes, and `IntegralError(a, b)` |
-| `GetCumulative()` | yes | yes |
-| `GetRandom(n)` | yes | yes |
-| `SetParameters`, `FixParameter`, `SetParLimits` | | yes |
+| Method | `Histogram1D` | `Graph1D` | `Function1D` |
+|---|---|---|---|
+| `Draw(option)` | yes | yes | yes |
+| `Fit(function, xmin, xmax)` | yes | yes | |
+| `Eval(x)` | `Interpolate(x)` | yes, also `Interpolate(x)` | yes |
+| `Integral(a, b)` | yes | yes | yes, and `IntegralError(a, b)` |
+| `GetCumulative()` | yes | | yes |
+| `GetRandom(n)` | yes | yes | yes |
+| `SetParameters`, `FixParameter`, `SetParLimits` | | | yes |
 
 `gaus`, `expo`, `pol0` to `pol3`, `pol(n)`, `breit_wigner` and `crystal_ball`
 are ready to use. To keep a function or constrain its parameters, create it
@@ -91,6 +92,17 @@ h.Fit(f, 4, 6)                                    # updates f
 print(f.GetParameter("Mean"), f.Eval(5.0))
 
 line = Function1D(lambda x, a, b: a * x + b, 0, 10, [2, 1])
+```
+
+`Graph1D` holds measured points, like `TGraphErrors`. With errors on both axes
+its fit uses orthogonal distance regression:
+
+```python
+from physanalysis import Graph1D
+
+g = Graph1D([1, 2, 3, 4], [2.1, 3.9, 6.2, 7.8], yerr=0.2, xerr=0.05)
+print(g.Fit(pol1).report())
+g.Draw()
 ```
 
 Differences from ROOT:

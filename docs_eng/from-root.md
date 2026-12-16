@@ -25,7 +25,8 @@
 | `"gaus(0)+pol1(3)"` | `gaus + pol1` |
 | `TH2D`, `ProjectionX()` | `Histogram2D`, `project_x()` |
 | `TEfficiency` | `Efficiency` |
-| `TGraphErrors` | `GraphErrors` in `physcanvas` |
+| `TGraph`, `TGraphErrors` | `Graph1D`; only for drawing, `Graph` and `GraphErrors` in `physcanvas` |
+| `g.Fit("pol1")`, `g.Eval(x)`, `g.Draw("AP")` | `g.Fit(pol1)`, the others are the same |
 | `THStack`, `TLegend`, `TCanvas` | `HistStack`, `Legend`, `Canvas` |
 | `TLorentzVector` | `LorentzVector`, or arrays `(E, px, py, pz)` |
 | `TGenPhaseSpace` | `GenPhaseSpace` |
@@ -42,5 +43,8 @@
 6. **`breit_wigner`.** `Constant` is the height of the peak; in ROOT it is the area.
 7. **Order of four-vectors.** The energy is the first component; in `TLorentzVector` it is the last.
 8. **Operations.** `scale`, `rebin` and `normalize` create a new histogram, unless `inplace=True`.
+9. **`Integral` of points.** `Graph1D.Integral` is the area between the line and the x axis; `TGraph::Integral` is that of the polygon obtained by closing the line.
+10. **Points with errors on x.** `Graph1D.Fit` uses ODR, ROOT the effective variance: with nonlinear functions the results can differ slightly.
+11. **`GetRandom` of points.** `Graph1D` has it, `TGraph` does not.
 
-There are no equivalents of `TProfile`, `TSpectrum`, `Chi2Test` and `KolmogorovTest`. For unfolding, RooFit and TMVA, dedicated packages are a better choice.
+There are no equivalents of `TGraphAsymmErrors`, `TProfile`, `TSpectrum`, `Chi2Test` and `KolmogorovTest`. For unfolding, RooFit and TMVA, dedicated packages are a better choice.

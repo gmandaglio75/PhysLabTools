@@ -25,7 +25,8 @@
 | `"gaus(0)+pol1(3)"` | `gaus + pol1` |
 | `TH2D`, `ProjectionX()` | `Histogram2D`, `project_x()` |
 | `TEfficiency` | `Efficiency` |
-| `TGraphErrors` | `GraphErrors` di `physcanvas` |
+| `TGraph`, `TGraphErrors` | `Graph1D`; solo per disegnare, `Graph` e `GraphErrors` di `physcanvas` |
+| `g.Fit("pol1")`, `g.Eval(x)`, `g.Draw("AP")` | `g.Fit(pol1)`, gli altri identici |
 | `THStack`, `TLegend`, `TCanvas` | `HistStack`, `Legend`, `Canvas` |
 | `TLorentzVector` | `LorentzVector`, o array `(E, px, py, pz)` |
 | `TGenPhaseSpace` | `GenPhaseSpace` |
@@ -42,5 +43,8 @@
 6. **`breit_wigner`.** `Constant` è l'altezza del picco; in ROOT è l'area.
 7. **Ordine dei quadrivettori.** L'energia è la prima componente; in `TLorentzVector` è l'ultima.
 8. **Operazioni.** `scale`, `rebin` e `normalize` creano un nuovo istogramma, salvo `inplace=True`.
+9. **`Integral` dei punti.** `Graph1D.Integral` è l'area tra la spezzata e l'asse x; `TGraph::Integral` è quella del poligono che si ottiene chiudendo la spezzata.
+10. **Punti con errori su x.** `Graph1D.Fit` usa l'ODR, ROOT la varianza efficace: con funzioni non lineari i risultati possono differire leggermente.
+11. **`GetRandom` dei punti.** `Graph1D` ce l'ha, `TGraph` no.
 
-Non ci sono equivalenti di `TProfile`, `TSpectrum`, `Chi2Test` e `KolmogorovTest`. Per unfolding, RooFit e TMVA conviene usare pacchetti dedicati.
+Non ci sono equivalenti di `TGraphAsymmErrors`, `TProfile`, `TSpectrum`, `Chi2Test` e `KolmogorovTest`. Per unfolding, RooFit e TMVA conviene usare pacchetti dedicati.

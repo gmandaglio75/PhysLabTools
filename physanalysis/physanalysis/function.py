@@ -98,7 +98,7 @@ class Function1D:
     Attributes
     ----------
     parameters, errors, covariance : numpy.ndarray or None
-        ``errors`` and ``covariance`` are set by :meth:`Histogram1D.Fit`.
+        ``errors`` and ``covariance`` are set by the ``Fit`` methods.
     """
 
     def __init__(self, model, xmin, xmax, parameters=None, *,
@@ -469,7 +469,8 @@ def _polynomial(x, *coefficients):
 def _quantiles(x, y, fractions):
     y = np.clip(y, 0.0, None)
     if not np.sum(y) > 0:
-        raise ValueError("Cannot estimate starting values from an empty histogram.")
+        raise ValueError("Cannot estimate starting values from an empty histogram or "
+            "from points without positive y: supply p0.")
     cumulative = np.cumsum(y) - 0.5 * y
     return np.interp(np.asarray(fractions) * np.sum(y), cumulative, x)
 
@@ -499,7 +500,8 @@ def _guess_crystal_ball(x, y, widths):
 def _guess_expo(x, y, widths):
     filled = y > 0
     if not np.any(filled):
-        raise ValueError("Cannot estimate starting values from an empty histogram.")
+        raise ValueError("Cannot estimate starting values from an empty histogram or "
+            "from points without positive y: supply p0.")
     if np.sum(filled) == 1:
         return np.log(np.mean(np.clip(y, 0.0, None))), 0.0
     slope, constant = np.polyfit(x[filled], np.log(y[filled]), 1, w=np.sqrt(y[filled]))

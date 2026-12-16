@@ -7,7 +7,46 @@ from .fit import Fit
 from .function import Function1D, FunctionType, _integrate_bins
 
 
-class HistogramFit(Fit):
+def _as_function(function, low, high, p0):
+    """The function of a fit: created on the interval if needed."""
+    if isinstance(function, FunctionType):
+        return function(low, high)
+    if isinstance(function, Function1D):
+        return function
+    return Function1D(function, low, high, p0)
+
+
+def _check_p0(function, p0):
+    """Starting values given by the user, with the fixed parameters applied."""
+    p0 = np.array(p0, dtype=float)
+    if p0.shape != (function.n_parameters,):
+        raise ValueError(
+            f"p0 must contain {function.n_parameters} values: "
+            f"{function.parameter_names}."
+        )
+    p0 = np.where(function._fixed, function._lower, p0)
+    for name, value, lo, hi in zip(function.parameter_names, p0, *function.bounds):
+        if not lo <= value <= hi:
+            raise ValueError(
+                f"The starting value of {name} ({value:g}) is outside its "
+                f"limits [{lo:g}, {hi:g}]."
+            )
+    return p0
+
+
+class _FunctionFit(Fit):
+    """A fit that updates its ``function`` with the result."""
+
+    def run(self, **kwargs):
+        """Execute the fit, update ``function`` and return ``self``."""
+        super().run(**kwargs)
+        self.function.SetParameters(*self.parameters)
+        if self.covariance is not None:
+            self.function.covariance = self.covariance.copy()
+        return self
+
+
+class HistogramFit(_FunctionFit):
     """Fit of a function to the bins of a histogram.
 
     It is a :class:`Fit` whose prediction for each bin is the average of the
@@ -23,11 +62,7 @@ class HistogramFit(Fit):
         if not high > low:
             raise ValueError("Require xmin < xmax.")
 
-        if isinstance(function, FunctionType):
-            function = function(low, high)
-        elif not isinstance(function, Function1D):
-            function = Function1D(function, low, high, p0)
-        self.function = function
+        self.function = function = _as_function(function, low, high, p0)
 
         used = (centers >= low) & (centers <= high)
         if not np.any(used):
@@ -45,19 +80,7 @@ class HistogramFit(Fit):
                 centers[used], counts[used], (upper - lower)[used]
             )
         else:
-            p0 = np.array(p0, dtype=float)
-            if p0.shape != (function.n_parameters,):
-                raise ValueError(
-                    f"p0 must contain {function.n_parameters} values: "
-                    f"{function.parameter_names}."
-                )
-            p0 = np.where(function._fixed, function._lower, p0)
-            for name, value, lo, hi in zip(function.parameter_names, p0, *function.bounds):
-                if not lo <= value <= hi:
-                    raise ValueError(
-                        f"The starting value of {name} ({value:g}) is outside its "
-                        f"limits [{lo:g}, {hi:g}]."
-                    )
+            p0 = _check_p0(function, p0)
 
         errors = None
         self.n_excluded = 0
@@ -86,14 +109,6 @@ class HistogramFit(Fit):
             # Bin averages for the data, values of the curve everywhere else
             return self._predict(params) if x is self.x else self.function(x, *params)
         return model
-
-    def run(self, **kwargs):
-        """Execute the fit, update ``function`` and return ``self``."""
-        super().run(**kwargs)
-        self.function.SetParameters(*self.parameters)
-        if self.covariance is not None:
-            self.function.covariance = self.covariance.copy()
-        return self
 
     def _report_header(self):
         bins = f"{self.x.size} bins"

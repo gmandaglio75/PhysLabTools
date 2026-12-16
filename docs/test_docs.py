@@ -22,6 +22,7 @@ PAGES = [page for folder in FOLDERS for page in sorted(folder.glob("*.md"))]
 TRANSLATIONS = {
     "README.md": "README.md",
     "istogrammi.md": "histograms.md",
+    "punti.md": "graphs.md",
     "funzioni.md": "functions.md",
     "fit.md": "fits.md",
     "statistica.md": "statistics.md",

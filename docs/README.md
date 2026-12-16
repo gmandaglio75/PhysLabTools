@@ -12,6 +12,7 @@ Non serve avere ROOT installato.
 | Pagina | Contenuto |
 |---|---|
 | [Istogrammi](istogrammi.md) | `Histogram1D`, `Histogram2D`, efficienze |
+| [Punti sperimentali](punti.md) | `Graph1D`: punti con errori |
 | [Funzioni e numeri casuali](funzioni.md) | `Function1D`, `gaus`, `expo`, `pol1`…, `GetRandom` |
 | [Fit](fit.md) | fit di istogrammi, di punti e di dati non binnati |
 | [Statistica](statistica.md) | intervalli, limiti, toy Monte Carlo, sistematiche |

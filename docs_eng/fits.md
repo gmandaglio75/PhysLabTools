@@ -7,8 +7,8 @@
 | Data | Tool |
 |---|---|
 | a histogram | `h.Fit(...)` |
-| points (x, y) with errors on y | `Fit(..., yerr=...)` |
-| points with errors on x and y | `Fit(..., method="odr")` |
+| points (x, y) with errors | `Graph1D(x, y, yerr=...).Fit(...)`: see [Measured points](graphs.md) |
+| points, with full control of the options | `Fit(..., yerr=...)`, also with `method="odr"` |
 | single measurements, without a histogram | `UnbinnedFit` |
 
 With **few events per bin** the chi-square gives biased results: use the Poisson likelihood, which is the default in `h.Fit`. The [first notebook](https://github.com/gmandaglio75/PhysLabTools/blob/main/notebooks/01_vita_media_muone.ipynb) (in Italian) explains why.

@@ -2,7 +2,7 @@
 
 [Indice](README.md)
 
-Per un grafico veloce bastano `h.Draw()` e `f.Draw()`, descritti in [Istogrammi](istogrammi.md) e [Funzioni](funzioni.md). Questa pagina riguarda i grafici più curati.
+Per un grafico veloce bastano `h.Draw()`, `g.Draw()` e `f.Draw()`, descritti in [Istogrammi](istogrammi.md), [Punti sperimentali](punti.md) e [Funzioni](funzioni.md). Questa pagina riguarda i grafici più curati.
 
 `physcanvas` funziona anche senza `physanalysis`: accetta qualsiasi oggetto con gli stessi attributi, per esempio `counts` ed `edges` per un istogramma.
 

@@ -2,7 +2,7 @@
 
 [Index](README.md)
 
-For a quick plot, `h.Draw()` and `f.Draw()` are enough: see [Histograms](histograms.md) and [Functions](functions.md). This page is about more refined plots.
+For a quick plot, `h.Draw()`, `g.Draw()` and `f.Draw()` are enough: see [Histograms](histograms.md), [Measured points](graphs.md) and [Functions](functions.md). This page is about more refined plots.
 
 `physcanvas` also works without `physanalysis`: it accepts any object with the same attributes, for example `counts` and `edges` for a histogram.
 

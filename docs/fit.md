@@ -7,8 +7,8 @@
 | Dati | Strumento |
 |---|---|
 | un istogramma | `h.Fit(...)` |
-| punti (x, y) con errori su y | `Fit(..., yerr=...)` |
-| punti con errori su x e su y | `Fit(..., method="odr")` |
+| punti (x, y) con errori | `Graph1D(x, y, yerr=...).Fit(...)`: vedi [Punti sperimentali](punti.md) |
+| punti, con controllo completo delle opzioni | `Fit(..., yerr=...)`, anche con `method="odr"` |
 | singole misure, senza istogramma | `UnbinnedFit` |
 
 Con **pochi eventi per bin** il chi quadro dà risultati distorti: serve la verosimiglianza di Poisson, già predefinita in `h.Fit`. Il [primo notebook](../notebooks/01_vita_media_muone.ipynb) spiega perché.

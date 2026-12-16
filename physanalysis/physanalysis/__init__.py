@@ -17,7 +17,7 @@ from importlib.metadata import PackageNotFoundError, version
 try:
     __version__ = version("physanalysis")
 except PackageNotFoundError:
-    __version__ = "0.5.0"
+    __version__ = "0.6.0"
 
 # --- Core (unchanged from 0.3.0) ---
 from .random import GetRandom, GetRandom2D
@@ -58,6 +58,9 @@ from .function import (
 )
 from .histogram_fit import HistogramFit
 
+# --- New in 0.6.0 ---
+from .graph import Graph1D, GraphFit
+
 __all__ = [
     "__version__",
     # Random
@@ -92,4 +95,6 @@ __all__ = [
     # --- 0.5.0 ---
     "Function1D", "FunctionType", "HistogramFit", "gaus", "expo", "pol",
     "pol0", "pol1", "pol2", "pol3", "breit_wigner", "crystal_ball",
+    # --- 0.6.0 ---
+    "Graph1D", "GraphFit",
 ]
