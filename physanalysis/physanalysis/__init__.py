@@ -1,5 +1,9 @@
 """physanalysis — Physics analysis toolkit built on NumPy and SciPy.
 
+New in 0.8.1
+------------
+- ``GenPhaseSpace``          — full precision with massless and very fast particles
+
 New in 0.8.0
 ------------
 - ``cls_limit``, ``cls_test`` — CLs upper limits, as with ROOT's ``TLimit``
@@ -34,7 +38,7 @@ from importlib.metadata import PackageNotFoundError, version
 try:
     __version__ = version("physanalysis")
 except PackageNotFoundError:
-    __version__ = "0.8.0"
+    __version__ = "0.8.1"
 
 # --- Core (unchanged from 0.3.0) ---
 from .random import GetRandom, GetRandom2D

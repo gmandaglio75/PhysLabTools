@@ -7,7 +7,7 @@ independent packages, each of which can be installed and used on its own:
 
 | Package | Version | Description |
 |---|---|---|
-| [`physanalysis`](physanalysis/) | 0.8.0 | Physics analysis toolkit: histograms, fits, random generation, kinematics |
+| [`physanalysis`](physanalysis/) | 0.8.1 | Physics analysis toolkit: histograms, fits, random generation, kinematics |
 | [`physcanvas`](physcanvas/) | 0.4.0 | ROOT-inspired physics plotting on top of Matplotlib |
 
 Some `physcanvas` features, such as computing a `ParameterScan` from a fit, use

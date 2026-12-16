@@ -10,7 +10,7 @@ import numpy as np
 from ._root import check_format, read_table, write_table
 from .events import Events
 
-from .vectors import beta, boost, mass, mass2
+from .vectors import mass, mass2
 
 
 class GenPhaseSpace:
@@ -136,6 +136,18 @@ class GenPhaseSpace:
             dtype=float,
         )
 
+    @staticmethod
+    def _boost_from_rest(p, frame, frame_mass):
+        """Boost p from the rest frame of a system to the frame where it is ``frame``.
+
+        The mass of the system is known, so gamma = E/m and gamma*beta = p/m
+        need no 1 - beta**2, which loses precision when beta is close to 1.
+        """
+        gamma = frame[0] / frame_mass
+        u = frame[1:] / frame_mass
+        up = np.dot(u, p[1:])
+        return np.concatenate(([gamma * p[0] + up], p[1:] + (up / (gamma + 1.0) + p[0]) * u))
+
     def generate_one(self):
         """Generate one weighted n-body decay.
 
@@ -172,9 +184,8 @@ class GenPhaseSpace:
                 ([np.sqrt(inv_mass[i - 1] ** 2 + p_abs**2)], -p3)
             )
 
-            cluster_beta = beta(cluster)
-            daughters[i] = boost(daughter_rest, cluster_beta)
-            cluster = boost(residual_rest, cluster_beta)
+            daughters[i] = self._boost_from_rest(daughter_rest, cluster, inv_mass[i])
+            cluster = self._boost_from_rest(residual_rest, cluster, inv_mass[i])
 
         daughters[0] = cluster
         self._last_event = daughters.copy()
@@ -707,8 +718,9 @@ class GenPhaseSpace:
             raise ValueError("momenta must have shape (..., n_particles, 4).")
 
         total_ok = np.allclose(np.sum(momenta, axis=-2), self.parent, atol=atol, rtol=rtol)
-        shell_masses = mass(momenta)
-        masses_ok = np.allclose(shell_masses, self.masses, atol=atol, rtol=rtol)
+        # Compare energies: the mass of a light particle, sqrt(E^2 - p^2), amplifies roundoff.
+        shell_energies = np.sqrt(np.sum(momenta[..., 1:] ** 2, axis=-1) + self.masses**2)
+        masses_ok = np.allclose(momenta[..., 0], shell_energies, atol=atol, rtol=rtol)
         return bool(total_ok and masses_ok)
 
     # Familiar ROOT-style aliases.

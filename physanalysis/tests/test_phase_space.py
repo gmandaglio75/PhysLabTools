@@ -252,3 +252,25 @@ def test_generate_events_weights_finite():
     assert np.all(
         events["weight"] >= 0
     )
+
+
+@pytest.mark.parametrize("pz", [0.0, 3.0, 1000.0])
+def test_massless_particles_conserve_momentum(pz):
+    muon = 0.1056584
+    parent = np.array([np.hypot(muon, pz), 0, 0, pz])
+    gen = GenPhaseSpace(parent, [0, 0, 0], rng=1)
+    events, _ = gen.generate(20_000)
+    assert np.abs(events.sum(axis=1) - parent).max() < 1e-13 * parent[0]
+    assert gen.check_conservation(events)
+
+
+def test_check_conservation_finds_wrong_events():
+    gen = GenPhaseSpace([3.0, 0, 0, 0], [0.0, 0.14, 0.5], rng=1)
+    events, _ = gen.generate(10)
+    broken = events.copy()
+    broken[3, 0, 1] += 1e-6  # momentum not conserved
+    assert not gen.check_conservation(broken)
+    off_shell = events.copy()  # same total, wrong masses
+    off_shell[3, 0, 0] += 1e-6
+    off_shell[3, 1, 0] -= 1e-6
+    assert not gen.check_conservation(off_shell)
