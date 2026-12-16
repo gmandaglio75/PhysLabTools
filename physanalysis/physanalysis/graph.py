@@ -113,6 +113,10 @@ class Graph1D:
         but has no effect. The function of the last :meth:`Fit` is also drawn,
         unless ``fit=False`` or the points have changed. Requires
         ``physcanvas``.
+
+        As in ROOT, it is drawn on the active ``physcanvas.Canvas``, replacing
+        its content unless ``"same"`` is given. Without one, or without
+        ``"same"`` on a Matplotlib figure, a new figure is opened.
         """
         from ._draw import draw_graph
 

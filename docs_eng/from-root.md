@@ -27,7 +27,10 @@
 | `TEfficiency` | `Efficiency` |
 | `TGraph`, `TGraphErrors` | `Graph1D`; only for drawing, `Graph` and `GraphErrors` in `physcanvas` |
 | `g.Fit("pol1")`, `g.Eval(x)`, `g.Draw("AP")` | `g.Fit(pol1)`, the others are the same |
-| `THStack`, `TLegend`, `TCanvas` | `HistStack`, `Legend`, `Canvas` |
+| `TCanvas c("c", "title")`, `c.cd()`, `c.Divide(2, 1)`, `c.cd(2)` | `c = Canvas("title")`, the others are the same |
+| `c.SetLogy()`, `c.SaveAs("a.pdf")`, `c.Clear()`, `c.Draw()` | `c.logy()`, `c.save("a.pdf")`, `c.clear()`, `c.show()` |
+| `gPad` | `active_canvas()` |
+| `THStack`, `TLegend` | `HistStack`, `Legend` |
 | `TLorentzVector` | `LorentzVector`, or arrays `(E, px, py, pz)` |
 | `TGenPhaseSpace` | `GenPhaseSpace` |
 | `TFeldmanCousins` | `feldman_cousins` |
@@ -46,5 +49,6 @@
 9. **`Integral` of points.** `Graph1D.Integral` is the area between the line and the x axis; `TGraph::Integral` is that of the polygon obtained by closing the line.
 10. **Points with errors on x.** `Graph1D.Fit` uses ODR, ROOT the effective variance: with nonlinear functions the results can differ slightly.
 11. **`GetRandom` of points.** `Graph1D` has it, `TGraph` does not.
+12. **Active canvas.** `Draw()` uses the active canvas as in ROOT, but without a canvas it opens a new figure each time. In Jupyter the canvas stays active only until the end of the cell: in the next one call `c.cd()`.
 
 There are no equivalents of `TGraphAsymmErrors`, `TProfile`, `TSpectrum`, `Chi2Test` and `KolmogorovTest`. For unfolding, RooFit and TMVA, dedicated packages are a better choice.

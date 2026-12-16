@@ -322,6 +322,10 @@ class Function1D:
         """Draw the function and return the Matplotlib axes.
 
         ``"same"`` adds it to the current plot. Requires ``physcanvas``.
+
+        As in ROOT, it is drawn on the active ``physcanvas.Canvas``, replacing
+        its content unless ``"same"`` is given. Without one, or without
+        ``"same"`` on a Matplotlib figure, a new figure is opened.
         """
         from ._draw import draw_function
         return draw_function(self, option, ax, color, label, n_points)

@@ -415,6 +415,7 @@ class ScanAnimation:
         import matplotlib.pyplot as plt
         import io
 
+        from .canvas import load_backend
         from .style import style_preset
 
         scans = self.scans
@@ -427,6 +428,7 @@ class ScanAnimation:
         y_max = min(float(max(np.max(d) for d in all_dnll2)), 10.0) * 1.1
 
         frames = []
+        load_backend()
         with plt.rc_context(style_preset(self.style)):
             for i, (x, dnll) in enumerate(scans):
                 fig, ax = plt.subplots(figsize=self.figsize)

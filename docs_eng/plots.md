@@ -6,7 +6,52 @@ For a quick plot, `h.Draw()`, `g.Draw()` and `f.Draw()` are enough: see [Histogr
 
 `physcanvas` also works without `physanalysis`: it accepts any object with the same attributes, for example `counts` and `edges` for a histogram.
 
-## `Canvas`
+## The active canvas
+
+As in ROOT, the last canvas created is the active one: `h.Draw()`, `g.Draw()` and `f.Draw()` draw there.
+
+```python
+import numpy as np
+from physanalysis import Graph1D, Histogram1D, gaus
+from physcanvas import Canvas
+
+rng = np.random.default_rng(1)
+h = Histogram1D(rng.normal(5, 0.5, 1000), bins=50, range=(0, 10))
+g = Graph1D([1, 2, 3], [2.1, 3.9, 6.2], yerr=0.2)
+
+c = Canvas("Mass distribution", style="root")
+h.Draw("E", label="data")
+gaus(0, 10, [80, 5, 0.5]).Draw("same", color="red", label="model")
+c.x_title("Mass [GeV]")
+c.save("mass.pdf")
+
+c2 = Canvas("Comparison")
+c2.Divide(2, 1)                          # two pads side by side
+h.Draw()                                 # in the first
+c2.cd(2).logy()
+g.Draw("AP")                             # in the second
+c.cd()                                   # the first canvas is active again
+```
+
+- **Without `"same"`** the new drawing replaces the existing one. Titles and logarithmic scales remain.
+- **Without a canvas** `Draw()` opens a new figure.
+- **Pads** are numbered from 1, along the rows. The methods of the canvas (`x_title`, `logy`, `draw`…) act on the one chosen with `cd`.
+- If you create a figure with Matplotlib, the canvas is no longer active until you call `c.cd()`.
+
+> **In Jupyter** figures are closed at the end of each cell, and the active canvas with them. To continue a drawing in another cell, start with `c.cd()`.
+
+| Method | Use |
+|---|---|
+| `cd()`, `cd(n)` | makes the canvas active, or its pad n |
+| `Divide(columns, rows)` | divides a canvas that is still empty |
+| `clear()` | empties the current pad |
+| `drawing()` | style of the canvas for Matplotlib commands: `with c.drawing() as ax: ax.plot(x, y)` |
+
+`active_canvas()` returns the active canvas, or `None`.
+
+## `Canvas`, explicitly
+
+With `c.draw(...)` you always see where each drawing goes, whatever the active canvas is: it is the safest way for elaborate plots.
 
 ```python
 import numpy as np
@@ -28,7 +73,7 @@ with Canvas("Mass distribution", style="root") as c:
     c.show()
 ```
 
-> **The `with` block closes the figure when it ends.** To see it, call `c.show()` before the end, also in Jupyter.
+> **The `with` block closes the figure when it ends.** To see it, call `c.show()` before the end, also in Jupyter. The style applies only to the canvas; inside the block it also applies to Matplotlib commands.
 
 | Method | Use |
 |---|---|

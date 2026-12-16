@@ -58,7 +58,7 @@ h.GetRandom(100, rng=rng)                # numeri distribuiti come h
 | `GetCumulative(forward=, normalize=)` | somma progressiva, da sinistra o da destra |
 | `GetRandom(size, rng=)` | uniforme dentro ogni bin; senza `size` restituisce un solo numero |
 
-`Draw` mostra la curva dell'ultimo `Fit` finché l'istogramma non cambia; `fit=False` la nasconde.
+`Draw` mostra la curva dell'ultimo `Fit` finché l'istogramma non cambia; `fit=False` la nasconde. Disegna sulla [canvas attiva](grafici.md#la-canvas-attiva), se c'è, altrimenti in una figura nuova.
 
 ### Operazioni
 

@@ -17,7 +17,7 @@ from importlib.metadata import PackageNotFoundError, version
 try:
     __version__ = version("physanalysis")
 except PackageNotFoundError:
-    __version__ = "0.6.0"
+    __version__ = "0.7.0"
 
 # --- Core (unchanged from 0.3.0) ---
 from .random import GetRandom, GetRandom2D

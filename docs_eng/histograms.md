@@ -58,7 +58,7 @@ h.GetRandom(100, rng=rng)                # numbers distributed like h
 | `GetCumulative(forward=, normalize=)` | running sum, from the left or from the right |
 | `GetRandom(size, rng=)` | uniform within each bin; without `size` it returns a single number |
 
-`Draw` shows the curve of the last `Fit` until the histogram changes; `fit=False` hides it.
+`Draw` shows the curve of the last `Fit` until the histogram changes; `fit=False` hides it. It draws on the [active canvas](plots.md#the-active-canvas), if there is one, otherwise in a new figure.
 
 ### Operations
 

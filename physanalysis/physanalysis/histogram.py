@@ -530,6 +530,10 @@ class Histogram1D:
         ``"E"`` points with errors, ``"same"`` to add to the current plot. The
         function of the last :meth:`Fit` is also drawn, unless ``fit=False``
         or the histogram has changed. Requires ``physcanvas``.
+
+        As in ROOT, it is drawn on the active ``physcanvas.Canvas``, replacing
+        its content unless ``"same"`` is given. Without one, or without
+        ``"same"`` on a Matplotlib figure, a new figure is opened.
         """
         from ._draw import draw_histogram
 

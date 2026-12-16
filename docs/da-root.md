@@ -27,7 +27,10 @@
 | `TEfficiency` | `Efficiency` |
 | `TGraph`, `TGraphErrors` | `Graph1D`; solo per disegnare, `Graph` e `GraphErrors` di `physcanvas` |
 | `g.Fit("pol1")`, `g.Eval(x)`, `g.Draw("AP")` | `g.Fit(pol1)`, gli altri identici |
-| `THStack`, `TLegend`, `TCanvas` | `HistStack`, `Legend`, `Canvas` |
+| `TCanvas c("c", "titolo")`, `c.cd()`, `c.Divide(2, 1)`, `c.cd(2)` | `c = Canvas("titolo")`, gli altri identici |
+| `c.SetLogy()`, `c.SaveAs("a.pdf")`, `c.Clear()`, `c.Draw()` | `c.logy()`, `c.save("a.pdf")`, `c.clear()`, `c.show()` |
+| `gPad` | `active_canvas()` |
+| `THStack`, `TLegend` | `HistStack`, `Legend` |
 | `TLorentzVector` | `LorentzVector`, o array `(E, px, py, pz)` |
 | `TGenPhaseSpace` | `GenPhaseSpace` |
 | `TFeldmanCousins` | `feldman_cousins` |
@@ -46,5 +49,6 @@
 9. **`Integral` dei punti.** `Graph1D.Integral` è l'area tra la spezzata e l'asse x; `TGraph::Integral` è quella del poligono che si ottiene chiudendo la spezzata.
 10. **Punti con errori su x.** `Graph1D.Fit` usa l'ODR, ROOT la varianza efficace: con funzioni non lineari i risultati possono differire leggermente.
 11. **`GetRandom` dei punti.** `Graph1D` ce l'ha, `TGraph` no.
+12. **Canvas attiva.** `Draw()` usa la canvas attiva come in ROOT, ma senza una canvas apre ogni volta una figura nuova. In Jupyter la canvas resta attiva solo fino alla fine della cella: nella successiva chiama `c.cd()`.
 
 Non ci sono equivalenti di `TGraphAsymmErrors`, `TProfile`, `TSpectrum`, `Chi2Test` e `KolmogorovTest`. Per unfolding, RooFit e TMVA conviene usare pacchetti dedicati.

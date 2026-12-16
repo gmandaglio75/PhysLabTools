@@ -25,14 +25,15 @@ Usage as a context manager (recommended)::
 
 The two axes share the x axis: ``bot.x_title(...)`` sets the shared label;
 ``top.x_title(...)`` is ignored (the bottom pad owns the x axis label).
-``top.save(...)`` saves the whole figure.
+``top.save(...)`` saves the whole figure. ``Draw`` methods of physanalysis use
+the upper pad; call ``bot.cd()`` to draw on the lower one.
 """
 from __future__ import annotations
 
 import matplotlib as mpl
 import matplotlib.pyplot as plt
 
-from .canvas import Canvas
+from .canvas import Canvas, _StyledFigure, _enter_style, _exit_style, _show, load_backend
 from .style import style_preset
 
 
@@ -71,14 +72,20 @@ class CanvasSplit:
             raise ValueError("ratio must lie strictly between 0 and 1.")
 
         self._name = name
-        self._style = style
-        self._rc = mpl.rc_context(style_preset(style))
-        self._rc.__enter__()
+        self._style = style_preset(style)
+        self._rc = None
+        load_backend()
+        with mpl.rc_context(self._style):
+            self._create(ratio, width, height, style, hspace, top_title)
 
+    def _create(self, ratio, width, height, style, hspace, top_title):
         self.figure = plt.figure(
             figsize=(width / 100, height / 100),
-            num=name or None,
+            num=self._name or None,
+            clear=True,
+            FigureClass=_StyledFigure,
         )
+        self.figure._style = self._style
 
         # GridSpec: two rows sharing x axis
         gs = self.figure.add_gridspec(
@@ -100,6 +107,7 @@ class CanvasSplit:
         # Wrap each axis in a Canvas for the full physcanvas API
         self.top: Canvas = Canvas(ax=ax_top, style=style)
         self.bottom: Canvas = Canvas(ax=ax_bot, style=style)
+        self.top.cd()
 
         # Shared x-title lives on the bottom pad
         self._shared_x_title: str = ""
@@ -109,10 +117,12 @@ class CanvasSplit:
     # ------------------------------------------------------------------
 
     def __enter__(self):
+        self._rc = _enter_style(self.figure, self._style)
         return self.top, self.bottom
 
     def __exit__(self, exc_type, exc, tb):
         self.close()
+        _exit_style(self.figure, self._rc)
 
     # ------------------------------------------------------------------
     # Convenience API (mirrors Canvas)
@@ -133,16 +143,16 @@ class CanvasSplit:
         return self
 
     def show(self) -> "CanvasSplit":
-        plt.show()
+        _show(self.figure)
         return self
 
     def tight_layout(self) -> "CanvasSplit":
-        self.figure.tight_layout()
+        with self.top._context():
+            self.figure.tight_layout()
         return self
 
     def close(self) -> None:
         plt.close(self.figure)
-        self._rc.__exit__(None, None, None)
 
     # ------------------------------------------------------------------
     # Properties

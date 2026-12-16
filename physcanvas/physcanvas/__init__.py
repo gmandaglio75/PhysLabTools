@@ -1,5 +1,11 @@
 """physcanvas — ROOT-inspired plotting on top of Matplotlib.
 
+New in 0.4.0
+------------
+- active canvas, as in ROOT: :func:`active_canvas`, :meth:`Canvas.cd`,
+  :meth:`Canvas.Divide`, :meth:`Canvas.clear` and :meth:`Canvas.drawing`
+- the style of a canvas no longer affects other figures
+
 New in 0.3.0
 ------------
 - :class:`SystematicBandPlot`  hatched syst. uncertainty band (physanalysis bridge)
@@ -19,10 +25,10 @@ from importlib.metadata import PackageNotFoundError, version
 try:
     __version__ = version("physcanvas")
 except PackageNotFoundError:
-    __version__ = "0.3.1"
+    __version__ = "0.4.0"
 
 # --- 0.1.0 / 0.2.0 ---
-from .canvas import Canvas
+from .canvas import Canvas, active_canvas
 from .split import CanvasSplit
 from .confidence_band import ConfidenceBand
 from .function import Function
@@ -51,6 +57,7 @@ __all__ = [
     # Canvas
     "Canvas",
     "CanvasSplit",
+    "active_canvas",
 
     # Drawables — curves and points
     "ConfidenceBand",

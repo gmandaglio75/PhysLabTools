@@ -1,8 +1,13 @@
-"""Canvas abstraction built on Matplotlib — physcanvas 0.2.0."""
+"""Canvas abstraction built on Matplotlib."""
 from __future__ import annotations
+
+from contextlib import contextmanager
+from functools import wraps
 
 import matplotlib as mpl
 import matplotlib.pyplot as plt
+from matplotlib._pylab_helpers import Gcf
+from matplotlib.figure import Figure
 
 from .legend import Legend
 from .graph import Graph, GraphErrors
@@ -10,8 +15,80 @@ from .histogram import Hist2DPlot, HistPlot
 from .style import style_preset
 
 
+class _StyledFigure(Figure):
+    """Figure drawn with the style of its canvas, without changing the others.
+
+    Matplotlib reads some settings, such as fonts, only when it draws.
+    """
+
+    _style = {}
+
+    def _context(self):
+        return mpl.rc_context({} if getattr(self, "_in_with", False) else self._style)
+
+    def draw(self, renderer):
+        with self._context():
+            return super().draw(renderer)
+
+    def savefig(self, *args, **kwargs):
+        with self._context():
+            return super().savefig(*args, **kwargs)
+
+    def get_tightbbox(self, *args, **kwargs):
+        with self._context():
+            return super().get_tightbbox(*args, **kwargs)
+
+
+def _styled(method):
+    """Run a method of Canvas with the style of the canvas."""
+    @wraps(method)
+    def wrapper(self, *args, **kwargs):
+        with self._context():
+            return method(self, *args, **kwargs)
+    return wrapper
+
+
+def load_backend():
+    """Load the Matplotlib backend before using a temporary style.
+
+    Jupyter sets up its plots when the backend is loaded, with the first
+    figure. Inside ``rc_context`` those settings would be lost at the end, and
+    the following plots would not be displayed.
+    """
+    plt.draw_if_interactive()
+
+
+def _reopen(figure):
+    """Give a closed figure back to pyplot, as when a figure is unpickled.
+
+    Jupyter closes the figures at the end of each cell; a canvas can then be
+    completed in the next one.
+    """
+    if any(manager.canvas.figure is figure for manager in Gcf.figs.values()):
+        return
+    num = max(Gcf.figs, default=0) + 1
+    backend = plt._get_backend_mod()
+    Gcf._set_new_active_manager(backend.new_figure_manager_given_figure(num, figure))
+
+
+def active_canvas():
+    """Return the canvas where ``Draw`` methods draw, or ``None``.
+
+    It is the last one created or selected with :meth:`Canvas.cd`, as long as
+    its figure is open and is the current figure of Matplotlib.
+    """
+    if not plt.get_fignums():
+        return None
+    return getattr(plt.gcf(), "_active_canvas", None)
+
+
 class Canvas:
     """ROOT-inspired plotting canvas wrapping a Matplotlib Axes.
+
+    A new canvas becomes the active one: ``h.Draw()`` of physanalysis draws on
+    it, as in ROOT. Use :meth:`cd` to go back to another canvas. The style
+    applies only to this canvas; inside a ``with`` block it also applies to
+    Matplotlib commands, and the figure is closed at the end.
 
     Parameters
     ----------
@@ -23,7 +100,8 @@ class Canvas:
         physcanvas style preset (``"default"``, ``"publication"``,
         ``"lecture"``, ``"root"``, ``"atlas"``, ``"cms"``, ``"minimal"``).
     ax : matplotlib.axes.Axes, optional
-        Attach to an existing Axes instead of creating a new figure.
+        Attach to an existing Axes instead of creating a new figure. The
+        canvas becomes active only after :meth:`cd`.
     palette : str or Palette, optional
         Color palette used to auto-color drawables when no explicit color
         is set. Defaults to no auto-coloring (Matplotlib's own cycle).
@@ -48,20 +126,27 @@ class Canvas:
         palette=None,
     ):
         self.name = name
-        self._rc = mpl.rc_context(style_preset(style))
-        self._rc.__enter__()
-
+        self._style_name, self._style = style, style_preset(style)
+        self._rc = None
+        self._owner = ax is None  # of the figure
+        self._pads = []
+        self._twins = {}
         if ax is None:
-            self.figure, self.axes = plt.subplots(
-                figsize=(width / 100, height / 100)
-            )
+            load_backend()
+            with mpl.rc_context(self._style):
+                self.figure, self.axes = plt.subplots(
+                    figsize=(width / 100, height / 100), FigureClass=_StyledFigure
+                )
+            self.figure._style = self._style
+            self.figure._active_canvas = self
         else:
             self.axes, self.figure = ax, ax.figure
 
         if name:
-            self.axes.set_title(name)
+            self.title(name)
 
-        self._drawn: list[tuple] = []
+        # What was drawn on each pad
+        self._contents = {self.axes: []}
 
         # Palette for auto-coloring
         if palette is not None:
@@ -76,6 +161,16 @@ class Canvas:
     # ------------------------------------------------------------------
     # Internal helpers
     # ------------------------------------------------------------------
+
+    @property
+    def _drawn(self):
+        return self._contents[self.axes]
+
+    def _context(self):
+        """Style of the canvas; in a ``with`` block it is already in use."""
+        return mpl.rc_context(
+            {} if getattr(self.figure, "_in_with", False) else self._style
+        )
 
     def _adapt(self, obj):
         """Coerce duck-typed objects to Drawable."""
@@ -101,9 +196,94 @@ class Canvas:
             obj.color(self._palette.next())
 
     # ------------------------------------------------------------------
+    # Active canvas and pads, as in ROOT
+    # ------------------------------------------------------------------
+
+    def cd(self, pad=None) -> "Canvas":
+        """Make this canvas active, and one of its pads if a number is given.
+
+        Pads are numbered from 1, along the rows. All methods of the canvas
+        then apply to that pad: ``c.cd(2).logy()``.
+        """
+        if pad is not None:
+            if not self._pads:
+                raise ValueError("This canvas has no pads: use Divide() first.")
+            if isinstance(pad, bool) or pad not in range(1, len(self._pads) + 1):
+                raise ValueError(f"pad must be a number from 1 to {len(self._pads)}.")
+            self.axes = self._pads[pad - 1]
+        _reopen(self.figure)
+        plt.figure(self.figure)
+        self.figure.sca(self.axes)
+        self.figure._active_canvas = self
+        return self
+
+    @_styled
+    def Divide(self, columns, rows=1) -> "Canvas":
+        """Divide an empty canvas into pads and select the first one.
+
+        The title of the canvas becomes the title of the whole figure.
+        """
+        for n in (columns, rows):
+            if isinstance(n, bool) or not isinstance(n, int) or n < 1:
+                raise ValueError("columns and rows must be positive integers.")
+        if not self._owner:
+            raise RuntimeError("Only a canvas with its own figure can be divided.")
+        pads = self._pads or [self.axes]
+        if any(ax.has_data() for ax in pads):
+            raise RuntimeError("Divide the canvas before drawing on it.")
+        title = "" if self._pads else self.axes.get_title()
+        for ax in list(self.figure.axes):
+            ax.remove()
+        self.figure.set_layout_engine("constrained")
+        self._pads = list(self.figure.subplots(rows, columns, squeeze=False).ravel())
+        self._contents, self._twins = {ax: [] for ax in self._pads}, {}
+        if title:
+            self.figure.suptitle(title)
+        return self.cd(1)
+
+    @_styled
+    def clear(self) -> "Canvas":
+        """Remove what was drawn on the current pad.
+
+        Titles, logarithmic scales and grid remain; the ranges become
+        automatic again.
+        """
+        ax = self.axes
+        for artist in [*ax.collections, *ax.images]:
+            if getattr(artist, "colorbar", None) is not None:
+                artist.colorbar.remove()
+        for twin in self._twins.pop(ax, []):
+            twin.remove()
+        for artist in [*ax.lines, *ax.collections, *ax.patches, *ax.images,
+                       *ax.texts, *ax.tables, *ax.artists]:
+            artist.remove()
+        ax.containers.clear()
+        if ax.get_legend() is not None:
+            ax.get_legend().remove()
+        ax.set_prop_cycle(None)
+        ax.relim()
+        ax.autoscale(True)
+        self._drawn.clear()
+        return self
+
+    @contextmanager
+    def drawing(self, *, replace=False):
+        """Context for Matplotlib commands with the style of the canvas.
+
+        It gives the axes of the current pad: ``with c.drawing() as ax:
+        ax.plot(x, y)``. With ``replace=True`` the pad is emptied first, if
+        something was drawn on it.
+        """
+        with self._context():
+            if replace and self.axes.has_data():
+                self.clear()
+            yield self.axes
+
+    # ------------------------------------------------------------------
     # Core draw
     # ------------------------------------------------------------------
 
+    @_styled
     def draw(self, obj, option=None, **kwargs):
         """Draw a physcanvas Drawable or duck-typed histogram/graph on this Canvas.
 
@@ -127,11 +307,13 @@ class Canvas:
     # Shortcut draw methods
     # ------------------------------------------------------------------
 
+    @_styled
     def graph(self, x, y, **kwargs):
         obj = Graph(x, y, **kwargs)
         self.draw(obj)
         return obj
 
+    @_styled
     def graph_errors(self, x, y, *, xerr=None, yerr=None, **kwargs):
         obj = GraphErrors(x, y, xerr=xerr, yerr=yerr, **kwargs)
         self.draw(obj)
@@ -141,38 +323,47 @@ class Canvas:
     # Axes configuration
     # ------------------------------------------------------------------
 
+    @_styled
     def title(self, text: str) -> "Canvas":
         self.axes.set_title(text)
         return self
 
+    @_styled
     def x_title(self, text: str) -> "Canvas":
         self.axes.set_xlabel(text)
         return self
 
+    @_styled
     def y_title(self, text: str) -> "Canvas":
         self.axes.set_ylabel(text)
         return self
 
+    @_styled
     def x_range(self, lower, upper) -> "Canvas":
         self.axes.set_xlim(lower, upper)
         return self
 
+    @_styled
     def y_range(self, lower, upper) -> "Canvas":
         self.axes.set_ylim(lower, upper)
         return self
 
+    @_styled
     def logx(self, enabled: bool = True) -> "Canvas":
         self.axes.set_xscale("log" if enabled else "linear")
         return self
 
+    @_styled
     def logy(self, enabled: bool = True) -> "Canvas":
         self.axes.set_yscale("log" if enabled else "linear")
         return self
 
+    @_styled
     def grid(self, enabled: bool = True, **kwargs) -> "Canvas":
         self.axes.grid(enabled, **kwargs)
         return self
 
+    @_styled
     def minor_ticks(self, enabled: bool = True) -> "Canvas":
         """Toggle minor ticks on both axes."""
         if enabled:
@@ -185,6 +376,7 @@ class Canvas:
     # Annotations — NEW in 0.2.0
     # ------------------------------------------------------------------
 
+    @_styled
     def annotate(
         self,
         text: str,
@@ -230,6 +422,7 @@ class Canvas:
     # Legend
     # ------------------------------------------------------------------
 
+    @_styled
     def legend(self, legend=None, **kwargs):
         """Draw a legend on the canvas.
 
@@ -275,6 +468,7 @@ class Canvas:
     # Secondary y axis — NEW in 0.2.0
     # ------------------------------------------------------------------
 
+    @_styled
     def twin_y(
         self,
         y_title: str = "",
@@ -298,17 +492,20 @@ class Canvas:
         ax2 = self.axes.twinx()
         if y_title:
             ax2.set_ylabel(y_title)
-        twin = Canvas(ax=ax2, palette=palette)
-        return twin
+        self._twins.setdefault(self.axes, []).append(ax2)
+        return Canvas(ax=ax2, palette=palette, style=self._style_name)
 
     # ------------------------------------------------------------------
     # Layout and output
     # ------------------------------------------------------------------
 
+    @_styled
     def tight_layout(self) -> "Canvas":
-        self.figure.tight_layout()
+        if not self._pads:  # pads are already arranged automatically
+            self.figure.tight_layout()
         return self
 
+    @_styled
     def save(self, filename, **kwargs) -> "Canvas":
         """Save the figure.
 
@@ -330,18 +527,38 @@ class Canvas:
         return self
 
     def show(self, **kwargs) -> "Canvas":
-        plt.show(**kwargs)
+        """Show the open figures; in Jupyter also a canvas of an earlier cell."""
+        _show(self.figure, **kwargs)
         return self
 
     def close(self) -> None:
         plt.close(self.figure)
-        self._rc.__exit__(None, None, None)
 
     def __enter__(self):
+        self._rc = _enter_style(self.figure, self._style)
         return self
 
     def __exit__(self, exc_type, exc, tb):
         self.close()
+        _exit_style(self.figure, self._rc)
 
 
-__all__ = ["Canvas"]
+def _show(figure, **kwargs):
+    _reopen(figure)
+    plt.show(**kwargs)
+
+
+def _enter_style(figure, style):
+    """Use a style for everything, until ``_exit_style``."""
+    context = mpl.rc_context(style)
+    context.__enter__()
+    figure._in_with = True
+    return context
+
+
+def _exit_style(figure, context):
+    figure._in_with = False
+    context.__exit__(None, None, None)
+
+
+__all__ = ["Canvas", "active_canvas"]
