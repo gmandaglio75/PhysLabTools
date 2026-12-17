@@ -52,7 +52,7 @@ h.GetRandom(100, rng=rng)                # numeri distribuiti come h
 | Metodo | Note |
 |---|---|
 | `Fit(function, xmin, xmax, p0=, method=)` | vedi [Fit](fit.md#fit-di-un-istogramma) |
-| `Draw(option, ax=, color=, label=, fit=)` | opzioni combinabili: `"HIST"` contorno, `"F"` pieno, `"E"` punti con errori, `"same"` sul grafico corrente. Restituisce gli assi di Matplotlib. Richiede `physcanvas` |
+| `Draw(option, ax=, color=, label=, fit=)` | opzioni combinabili: `"HIST"` contorno, `"F"` pieno, `"E"` punti con errori, `"same"` sul grafico corrente. Restituisce gli assi di Matplotlib. Richiede `physcanvas`. Nel terminale, per vederlo subito: [`set_interactive`](grafici.md#vedere-le-figure-nel-terminale) |
 | `Integral(xmin, xmax, width=)` | i limiti sono valori di x. Un bin tagliato conta in proporzione |
 | `Interpolate(x)` | lineare; costante oltre il primo e l'ultimo centro |
 | `GetCumulative(forward=, normalize=)` | somma progressiva, da sinistra o da destra |

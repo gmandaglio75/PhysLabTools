@@ -293,3 +293,36 @@ def test_from_file_rejects_wrong_number_of_columns(tmp_path):
 def test_from_file_rejects_empty_file(tmp_path):
     with pytest.raises(ValueError, match="no points"):
         Graph1D.from_file(_write(tmp_path, "# nothing\n"))
+
+
+def test_from_file_excel_italian_csv(tmp_path):
+    # Excel in Italian: ";" between columns, "," as decimal mark, Windows-1252
+    path = tmp_path / "misure.csv"
+    path.write_bytes("Tensione (°V);Corrente;Errore\n1,5;2,1;0,2\n2;3,9;0,3\n".encode("cp1252"))
+    g = Graph1D.from_file(path, delimiter=";", decimal=",", skiprows=1)
+    np.testing.assert_array_equal(g.x, [1.5, 2.0])
+    np.testing.assert_array_equal(g.yerr, [0.2, 0.3])
+
+
+def test_from_file_utf8_with_bom(tmp_path):
+    path = tmp_path / "points.csv"
+    path.write_text("1.5,2.1\n2,3.9\n", encoding="utf-8-sig")
+    g = Graph1D.from_file(path, delimiter=",")
+    np.testing.assert_array_equal(g.x, [1.5, 2.0])
+
+
+def test_from_file_decimal_comma_with_spaces(tmp_path):
+    g = Graph1D.from_file(_write(tmp_path, "1,5 2,1\n2 3,9\n"), decimal=",")
+    np.testing.assert_array_equal(g.y, [2.1, 3.9])
+
+
+def test_from_file_suggests_decimal_comma(tmp_path):
+    with pytest.raises(ValueError, match='decimal=","'):
+        Graph1D.from_file(_write(tmp_path, "1,5 2,1\n"))
+
+
+def test_from_file_rejects_comma_as_both(tmp_path):
+    with pytest.raises(ValueError, match="cannot be"):
+        Graph1D.from_file(_write(tmp_path, "1,5\n"), delimiter=",", decimal=",")
+    with pytest.raises(ValueError, match="decimal must"):
+        Graph1D.from_file(_write(tmp_path, "1 2\n"), decimal=";")

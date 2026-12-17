@@ -26,11 +26,11 @@ g.Integral(1, 4)                         # area under the line through the point
 | Method | Notes |
 |---|---|
 | `Fit(function, xmin, xmax, p0=, method=)` | see below |
-| `Draw(option, ax=, color=, label=, fit=)` | `"P"` points (default), `"L"` line, `"same"` on the current plot. Requires `physcanvas` |
+| `Draw(option, ax=, color=, label=, fit=)` | `"P"` points (default), `"L"` line, `"same"` on the current plot. Requires `physcanvas`. In a terminal, to see it at once: [`set_interactive`](plots.md#seeing-figures-in-the-terminal) |
 | `Eval(x)`, `Interpolate(x)` | linear; beyond the ends it continues with the slope of the last segment, as in ROOT |
 | `Integral(xmin, xmax)` | area between the line and the x axis; nothing is counted beyond the points |
 | `GetRandom(size, rng=)` | random numbers with the line as density |
-| `from_file(file, columns=, delimiter=, skiprows=)` | reads the points from a text file, see below |
+| `from_file(file, columns=, delimiter=, decimal=, skiprows=)` | reads the points from a text file, see below |
 | `copy()` | independent copy |
 
 Properties: `x`, `y`, `xerr`, `yerr`, `n_points`. The points can be in any order. If several points have the same x, `Eval`, `Integral` and `GetRandom` use the mean of their y.
@@ -61,6 +61,7 @@ g = Graph1D.from_file("measurements.txt")
 - **Comments and blank lines** are ignored: lines starting with `#` and empty lines.
 - **Other columns**: choose the ones to use with `columns=`, counting from 0 and in the order of the table. For example `columns=(0, 2, 3)` for x, y and ey.
 - **CSV**: `delimiter=","`. With a header line without `#`, add `skiprows=1`.
+- **Excel in Italian** and other languages with a decimal comma saves CSV files with `;` between columns and numbers such as `2,1`: use `Graph1D.from_file("measurements.csv", delimiter=";", decimal=",", skiprows=1)`. The encodings of Excel are recognized automatically.
 
 ## Fits
 

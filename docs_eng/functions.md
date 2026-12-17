@@ -28,7 +28,7 @@ ax = f.Draw(color="red", label="Gaussian")
 | `IntegralError(xmin, xmax)` | error on the integral, after a fit |
 | `GetCumulative(normalize=)` | new function, integral from `xmin` to x |
 | `GetRandom(size, xmin=, xmax=, rng=)` | the function must not be negative |
-| `Draw(option, ax=, color=, label=, n_points=)` | `"same"` adds it to the current plot |
+| `Draw(option, ax=, color=, label=, n_points=)` | `"same"` adds it to the current plot. In a terminal, to see it at once: [`set_interactive`](plots.md#seeing-figures-in-the-terminal) |
 | `component(i)` | one term of a sum, by position or name |
 | `copy()` | independent copy |
 

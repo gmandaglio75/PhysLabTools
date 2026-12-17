@@ -1,7 +1,9 @@
 """Measured points with errors, similar to ROOT's ``TGraphErrors``."""
 from __future__ import annotations
 
+import io
 import warnings
+from pathlib import Path
 
 import numpy as np
 
@@ -20,6 +22,19 @@ def _errors(values, x, name):
             f"{name} must be a number or one value per point, finite and non-negative."
         )
     return values
+
+
+def _read_text(path):
+    """The text of a file, from UTF-8 (with or without BOM) or from Windows-1252.
+
+    Excel writes a BOM at the start of a CSV file in UTF-8, and its plain CSV
+    format uses Windows-1252.
+    """
+    data = Path(path).read_bytes()
+    try:
+        return data.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        return data.decode("cp1252", errors="replace")
 
 
 class Graph1D:
@@ -64,7 +79,9 @@ class Graph1D:
         return Graph1D(self.x, self.y, yerr=self.yerr, xerr=self.xerr)
 
     @classmethod
-    def from_file(cls, path, columns=None, *, delimiter=None, skiprows=0, comments="#"):
+    def from_file(
+        cls, path, columns=None, *, delimiter=None, decimal=".", skiprows=0, comments="#",
+    ):
         """Read the points from a text file in columns, as ROOT's ``TGraphErrors``.
 
         The columns are read as ``x y``, ``x y ey`` or ``x y ex ey``,
@@ -80,8 +97,10 @@ class Graph1D:
             order above; for example ``(0, 2, 3)`` for x, y and ey. By default
             all columns, which must then be 2, 3 or 4.
         delimiter : str, optional
-            The separator, for example ``","`` for a CSV file. By default any
-            whitespace.
+            The separator, for example ``","`` for a CSV file, or ``";"`` for
+            one saved by Excel in Italian. By default any whitespace.
+        decimal : str
+            The decimal mark: ``","`` for numbers written as ``2,1``.
         skiprows : int
             Lines to skip at the start, for example a header without ``#``.
         comments : str
@@ -91,12 +110,26 @@ class Graph1D:
             columns = [int(c) for c in columns]
             if not 2 <= len(columns) <= 4:
                 raise ValueError("columns must list 2, 3 or 4 columns: x y [ey] or x y ex ey.")
-        with warnings.catch_warnings():
-            warnings.filterwarnings("ignore", "loadtxt: input contained no data")
-            data = np.loadtxt(
-                path, delimiter=delimiter, skiprows=skiprows, comments=comments,
-                usecols=columns, ndmin=2,
-            )
+        if decimal not in (".", ","):
+            raise ValueError('decimal must be "." or ",".')
+        if decimal == "," and delimiter == ",":
+            raise ValueError('With decimal="," the delimiter cannot be ",": Excel uses ";".')
+        text = _read_text(path)
+        if decimal == ",":
+            text = text.replace(",", ".")
+        try:
+            with warnings.catch_warnings():
+                warnings.filterwarnings("ignore", "loadtxt: input contained no data")
+                data = np.loadtxt(
+                    io.StringIO(text), delimiter=delimiter, skiprows=skiprows,
+                    comments=comments, usecols=columns, ndmin=2,
+                )
+        except ValueError as error:
+            if decimal == "." and delimiter != "," and "," in str(error):
+                raise ValueError(
+                    f"{error}. If the numbers are written as 2,1, use decimal=\",\"."
+                ) from error
+            raise
         if data.shape[0] == 0:
             raise ValueError(f"{path} contains no points.")
         n = data.shape[1]
@@ -165,7 +198,8 @@ class Graph1D:
 
         As in ROOT, it is drawn on the active ``physcanvas.Canvas``, replacing
         its content unless ``"same"`` is given. Without one, or without
-        ``"same"`` on a Matplotlib figure, a new figure is opened.
+        ``"same"`` on a Matplotlib figure, a new figure is opened. In a
+        terminal, call ``physcanvas.set_interactive(True)`` to see it at once.
         """
         from ._draw import draw_graph
 

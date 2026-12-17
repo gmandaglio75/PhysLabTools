@@ -52,7 +52,7 @@ h.GetRandom(100, rng=rng)                # numbers distributed like h
 | Method | Notes |
 |---|---|
 | `Fit(function, xmin, xmax, p0=, method=)` | see [Fits](fits.md#fitting-a-histogram) |
-| `Draw(option, ax=, color=, label=, fit=)` | options can be combined: `"HIST"` outline, `"F"` filled, `"E"` points with errors, `"same"` on the current plot. Returns the Matplotlib axes. Requires `physcanvas` |
+| `Draw(option, ax=, color=, label=, fit=)` | options can be combined: `"HIST"` outline, `"F"` filled, `"E"` points with errors, `"same"` on the current plot. Returns the Matplotlib axes. Requires `physcanvas`. In a terminal, to see it at once: [`set_interactive`](plots.md#seeing-figures-in-the-terminal) |
 | `Integral(xmin, xmax, width=)` | the limits are values of x. A bin cut by a limit counts in proportion |
 | `Interpolate(x)` | linear; constant beyond the first and last centers |
 | `GetCumulative(forward=, normalize=)` | running sum, from the left or from the right |

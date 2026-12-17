@@ -28,7 +28,7 @@ ax = f.Draw(color="red", label="gaussiana")
 | `IntegralError(xmin, xmax)` | errore sull'integrale, dopo un fit |
 | `GetCumulative(normalize=)` | nuova funzione, integrale da `xmin` a x |
 | `GetRandom(size, xmin=, xmax=, rng=)` | la funzione non deve essere negativa |
-| `Draw(option, ax=, color=, label=, n_points=)` | `"same"` la aggiunge al grafico corrente |
+| `Draw(option, ax=, color=, label=, n_points=)` | `"same"` la aggiunge al grafico corrente. Nel terminale, per vederla subito: [`set_interactive`](grafici.md#vedere-le-figure-nel-terminale) |
 | `component(i)` | un termine di una somma, per posizione o per nome |
 | `copy()` | copia indipendente |
 

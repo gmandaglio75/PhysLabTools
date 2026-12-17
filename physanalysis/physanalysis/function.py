@@ -325,7 +325,8 @@ class Function1D:
 
         As in ROOT, it is drawn on the active ``physcanvas.Canvas``, replacing
         its content unless ``"same"`` is given. Without one, or without
-        ``"same"`` on a Matplotlib figure, a new figure is opened.
+        ``"same"`` on a Matplotlib figure, a new figure is opened. In a
+        terminal, call ``physcanvas.set_interactive(True)`` to see it at once.
         """
         from ._draw import draw_function
         return draw_function(self, option, ax, color, label, n_points)

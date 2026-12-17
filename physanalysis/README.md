@@ -22,6 +22,30 @@ pip install ./physanalysis
 
 Requires Python 3.9 or later, NumPy and SciPy.
 
+## Updating
+
+Get the latest version of the repository (for example with `git pull`), then
+reinstall from the root of the repository:
+
+```bash
+pip install --upgrade ./physanalysis
+```
+
+Check the installed version with:
+
+```bash
+python -c "import importlib.metadata as m; print(m.version('physanalysis'))"
+```
+
+## Uninstalling
+
+```bash
+pip uninstall physanalysis
+```
+
+`physcanvas` keeps working without `physanalysis`, except for computing a
+`ParameterScan` from a fit.
+
 ## Example
 
 Generate events from a Gaussian, histogram them and fit the original sample:

@@ -26,11 +26,11 @@ g.Integral(1, 4)                         # area sotto la spezzata
 | Metodo | Note |
 |---|---|
 | `Fit(funzione, xmin, xmax, p0=, method=)` | vedi sotto |
-| `Draw(opzione, ax=, color=, label=, fit=)` | `"P"` punti (predefinita), `"L"` linea, `"same"` sul grafico corrente. Richiede `physcanvas` |
+| `Draw(opzione, ax=, color=, label=, fit=)` | `"P"` punti (predefinita), `"L"` linea, `"same"` sul grafico corrente. Richiede `physcanvas`. Nel terminale, per vederlo subito: [`set_interactive`](grafici.md#vedere-le-figure-nel-terminale) |
 | `Eval(x)`, `Interpolate(x)` | lineare; oltre gli estremi prosegue con la pendenza dell'ultimo tratto, come in ROOT |
 | `Integral(xmin, xmax)` | area tra la spezzata e l'asse x; oltre i punti non conta nulla |
 | `GetRandom(size, rng=)` | numeri casuali con la spezzata come densità |
-| `from_file(file, columns=, delimiter=, skiprows=)` | legge i punti da un file di testo, vedi sotto |
+| `from_file(file, columns=, delimiter=, decimal=, skiprows=)` | legge i punti da un file di testo, vedi sotto |
 | `copy()` | copia indipendente |
 
 Proprietà: `x`, `y`, `xerr`, `yerr`, `n_points`. I punti possono essere in qualsiasi ordine. Se più punti hanno la stessa x, `Eval`, `Integral` e `GetRandom` usano la media delle y.
@@ -61,6 +61,7 @@ g = Graph1D.from_file("misure.txt")
 - **Commenti e righe vuote** sono ignorati: le righe che cominciano con `#` e quelle vuote.
 - **Altre colonne**: scegli quelle da usare con `columns=`, contando da 0 e nell'ordine della tabella. Per esempio `columns=(0, 2, 3)` per x, y ed ey.
 - **CSV**: `delimiter=","`. Con una riga di intestazione senza `#` aggiungi `skiprows=1`.
+- **Excel in italiano** salva i CSV con `;` tra le colonne e la virgola decimale (`2,1`): usa `Graph1D.from_file("misure.csv", delimiter=";", decimal=",", skiprows=1)`. Le codifiche di Excel sono riconosciute da sole.
 
 ## Fit
 
