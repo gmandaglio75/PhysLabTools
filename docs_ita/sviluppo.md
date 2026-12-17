@@ -39,7 +39,7 @@ GitHub esegue gli stessi controlli a ogni caricamento, su Linux, macOS e Windows
 1. Scrivi il codice con una descrizione (*docstring*) in inglese, come nel resto del pacchetto.
 2. Aggiungi il nome a `__all__`, nel modulo e in `__init__.py`.
 3. Scrivi i test. Per i metodi statistici confronta con un **riferimento esterno**: una tabella pubblicata, un caso risolvibile a mano, SciPy o `iminuit`. Molti toy con valori veri noti rivelano errori che un singolo esempio nasconde.
-4. Documentala nella pagina giusta, nelle due lingue, con un esempio.
+4. Documentala nella pagina giusta, nelle due lingue, con un esempio. Poi rigenera il [bignami](bignami.md) con `python docs_ita/make_cheatsheet.py`; un nome nuovo va prima aggiunto a una sezione di `SECTIONS` nello script.
 5. Aumenta la versione in `pyproject.toml` e in `__init__.py`: la seconda cifra per le novità, la terza per le correzioni.
 
 Una funzionalità vale la pena se serve in un corso o in una tesi e se si può verificare.
@@ -51,6 +51,7 @@ Una funzionalità vale la pena se serve in un corso o in una tesi e se si può v
 - **esegue tutti i blocchi** `python` di ogni pagina, nell'ordine, in una cartella temporanea;
 - segnala classi, funzioni e metodi pubblici **non documentati**;
 - controlla che i collegamenti tra file esistano;
+- controlla che il bignami corrisponda al codice;
 - controlla che ogni pagina abbia una traduzione con le stesse sezioni e gli stessi esempi, e che i notebook nelle due lingue abbiano le stesse celle e gli stessi risultati numerici.
 
 Ogni pagina è indipendente: il primo blocco deve importare ciò che serve. Per testo da non eseguire usa `bash` o `text`.

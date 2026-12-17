@@ -16,6 +16,7 @@ matplotlib.use("Agg")
 import physanalysis
 import physanalysis.io
 import physcanvas
+from make_cheatsheet import PAGES as CHEATSHEETS, page as cheatsheet
 
 ROOT = Path(__file__).parent.parent
 FOLDERS = [ROOT / "docs_ita", ROOT / "docs_eng"]  # Italian, English
@@ -31,6 +32,7 @@ TRANSLATIONS = {
     "file.md": "files.md",
     "grafici.md": "plots.md",
     "da-root.md": "from-root.md",
+    "bignami.md": "cheatsheet.md",
     "sviluppo.md": "development.md",
 }
 NOTEBOOKS = {
@@ -85,7 +87,9 @@ def public_names():
 
 @pytest.mark.parametrize("folder", FOLDERS, ids=lambda folder: folder.name)
 def test_every_public_name_is_documented(folder):
-    text = "\n".join(page.read_text(encoding="utf-8") for page in folder.glob("*.md"))
+    # The cheat sheet lists every name by construction: the other pages must explain them
+    text = "\n".join(page.read_text(encoding="utf-8") for page in folder.glob("*.md")
+                     if page.name not in ("bignami.md", "cheatsheet.md"))
     words = set(re.findall(r"\w+", text))
     internal = {  # used by the plotting code, not by users
         "draw", "matplotlib_kwargs", "entries", "resolved_line_color",
@@ -97,6 +101,12 @@ def test_every_public_name_is_documented(folder):
         if name.split(".")[-1] not in words | internal
     })
     assert not missing, f"Not documented in {folder.name}/: {missing}"
+
+
+@pytest.mark.parametrize("path, language", CHEATSHEETS.items(), ids=CHEATSHEETS)
+def test_cheatsheet_is_up_to_date(path, language):
+    assert (ROOT / path).read_text(encoding="utf-8") == cheatsheet(language), (
+        "Run python docs_ita/make_cheatsheet.py")
 
 
 @pytest.mark.parametrize("page", PAGES, ids=page_id)

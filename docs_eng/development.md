@@ -39,7 +39,7 @@ GitHub runs the same checks at every push, on Linux, macOS and Windows and with 
 1. Write the code with a docstring in English, as in the rest of the package.
 2. Add the name to `__all__`, in the module and in `__init__.py`.
 3. Write the tests. For statistical methods compare with an **external reference**: a published table, a case that can be solved by hand, SciPy or `iminuit`. Many toys with known true values reveal errors that a single example hides.
-4. Document it in the right page, in both languages, with an example.
+4. Document it in the right page, in both languages, with an example. Then regenerate the [cheat sheet](cheatsheet.md) with `python docs_ita/make_cheatsheet.py`; a new name must first be added to a section of `SECTIONS` in the script.
 5. Increase the version in `pyproject.toml` and `__init__.py`: the second number for new features, the third for corrections.
 
 A feature is worthwhile if it is useful in a course or a thesis and if it can be verified.
@@ -51,6 +51,7 @@ A feature is worthwhile if it is useful in a course or a thesis and if it can be
 - **runs all `python` blocks** of every page, in order, in a temporary folder;
 - reports public classes, functions and methods that are **not documented**;
 - checks that the links between files exist;
+- checks that the cheat sheet matches the code;
 - checks that each page has a translation with the same sections and examples, and that the notebooks in the two languages have the same cells and numerical results.
 
 Each page is independent: its first block must import what it needs. For text that must not be run, use `bash` or `text`.

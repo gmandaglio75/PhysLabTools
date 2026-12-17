@@ -20,6 +20,7 @@ Non serve avere ROOT installato.
 | [File](file.md) | salvataggio in NPZ e ROOT |
 | [Grafici](grafici.md) | `physcanvas`: canvas, stili, oggetti, esportazione |
 | [Per chi viene da ROOT](da-root.md) | corrispondenze e differenze |
+| [Bignami](bignami.md) | classi, metodi e argomenti, senza spiegazioni |
 | [Sviluppo](sviluppo.md) | come ampliare pacchetti e documentazione |
 
 Per imparare con un esempio completo conviene partire dai notebook: [La vita media del muone](../notebooks_ita/01_vita_media_muone.ipynb), [Segnale su fondo](../notebooks_ita/02_segnale_su_fondo.ipynb), [L'U-boson nascosto nel fondo](../notebooks_ita/03_limite_u_boson.ipynb) e [Il decadimento del muone](../notebooks_ita/04_decadimento_muone.ipynb), basato su calcoli e codici di Alessandro Pilloni. Ci sono anche [in inglese](../notebooks_eng/).

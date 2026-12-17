@@ -56,4 +56,5 @@ nav:
   - Files: files.md
   - Plots: plots.md
   - Coming from ROOT: from-root.md
+  - Cheat sheet: cheatsheet.md
   - Development: development.md
