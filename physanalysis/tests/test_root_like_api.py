@@ -319,3 +319,49 @@ def test_draw_on_a_canvas(plt):
     with Canvas("test") as c:
         assert normal_histogram().Draw("E", ax=c) is c.axes
         assert gaus(0, 10, [1, 5, 1]).Draw("same") is c.axes
+
+
+# --- FillRandom ----------------------------------------------------------------
+
+def test_fill_random_from_function_follows_it():
+    h = Histogram1D([], bins=20, range=(2, 8))
+    assert h.FillRandom(gaus(0, 10, [1, 5, 1]), 20000, rng=1) is h
+    assert h.entries == 20000 and h.underflow == 0 and h.overflow == 0
+    # Expected counts from SciPy, the Gaussian truncated to the histogram range
+    cdf = stats.norm(5, 1).cdf(h.edges)
+    expected = 20000 * np.diff(cdf) / (cdf[-1] - cdf[0])
+    chi2 = np.sum((h.counts - expected) ** 2 / expected)
+    assert stats.chi2(h.n_bins - 1).sf(chi2) > 1e-3
+
+
+def test_fill_random_function_only_where_both_are_defined():
+    h = Histogram1D([], bins=10, range=(0, 10))
+    h.FillRandom(Function1D(lambda x, a: a + 0 * x, 4, 20, parameters=[1]), 1000, rng=2)
+    assert h.entries == 1000 and h.Integral(0, 4) == 0
+    with pytest.raises(ValueError, match="does not overlap"):
+        h.FillRandom(gaus(20, 30, [1, 25, 1]), 10)
+
+
+def test_fill_random_from_histogram_adds_to_contents():
+    model = Histogram1D(stats.norm(5, 1).rvs(5000, random_state=3), bins=20, range=(0, 10))
+    h = Histogram1D([5.0], bins=20, range=(0, 10))
+    h.FillRandom(model, 3000, rng=4)
+    assert h.entries == 3001
+    assert abs(h.mean - model.mean) < 0.1
+
+
+def test_fill_random_is_reproducible():
+    a = Histogram1D([], bins=10, range=(0, 10)).FillRandom(gaus(0, 10, [1, 5, 2]), 500, rng=7)
+    b = Histogram1D([], bins=10, range=(0, 10)).FillRandom(gaus(0, 10, [1, 5, 2]), 500, rng=7)
+    np.testing.assert_array_equal(a.counts, b.counts)
+
+
+@pytest.mark.parametrize("n", [0, -5, 2.5, True])
+def test_fill_random_rejects_bad_n(n):
+    with pytest.raises(ValueError, match="positive integer"):
+        Histogram1D([], bins=10, range=(0, 10)).FillRandom(gaus(0, 10, [1, 5, 1]), n)
+
+
+def test_fill_random_rejects_other_sources():
+    with pytest.raises(TypeError, match="Function1D"):
+        Histogram1D([], bins=10, range=(0, 10)).FillRandom([1, 2, 3], 10)

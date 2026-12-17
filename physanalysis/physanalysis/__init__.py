@@ -3,6 +3,7 @@
 New in 0.9.0
 ------------
 - ``Graph1D.from_file``      — points read from a text file, as with ``TGraphErrors``
+- ``Histogram1D.FillRandom``  — fill with random numbers from a function, as in ROOT
 
 New in 0.8.1
 ------------

@@ -18,6 +18,7 @@
 | `h.GetMean()`, `h.GetStdDev()` | `h.mean`, `h.std` |
 | `h.Scale(k)`, `h.Rebin(n)` | `h.scale(k, inplace=True)`, `h.rebin(n, inplace=True)` |
 | `h.Interpolate(x)`, `h.GetCumulative()`, `h.GetRandom()` | the same |
+| `h.FillRandom("f", n)`, `h.FillRandom(h2, n)` | `h.FillRandom(f, n)`, `h.FillRandom(h2, n)` |
 | `TF1 f("f", "gaus", 0, 10)` | `f = gaus(0, 10)` |
 | `TF1` with a formula | `Function1D(python_function, 0, 10)` |
 | `f.Eval(x)`, `f.Integral(a, b)`, `f.IntegralError(a, b)` | the same |

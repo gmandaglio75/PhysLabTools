@@ -39,7 +39,7 @@ With `counts` you can also give `errors` or `sumw2` (the squared errors), and `e
 ### ROOT-style methods
 
 ```python
-from physanalysis import expo
+from physanalysis import expo, gaus
 
 fit = h.Fit(expo)                        # see the page on fits
 ax = h.Draw("E", label="data")           # data and last fit
@@ -47,6 +47,10 @@ h.Integral(1, 3)                         # content between x = 1 and x = 3
 h.Interpolate(2.2)                       # interpolation between centers
 h.GetCumulative(normalize=True)          # new histogram, reaching 1
 h.GetRandom(100, rng=rng)                # numbers distributed like h
+
+simulated = Histogram1D(bins=50, range=(0, 10))
+simulated.FillRandom(gaus(0, 10, [1, 5, 0.5]), 1000, rng=rng)   # as in ROOT
+simulated.FillRandom(h, 500, rng=rng)    # also from another histogram
 ```
 
 | Method | Notes |
@@ -57,6 +61,7 @@ h.GetRandom(100, rng=rng)                # numbers distributed like h
 | `Interpolate(x)` | linear; constant beyond the first and last centers |
 | `GetCumulative(forward=, normalize=)` | running sum, from the left or from the right |
 | `GetRandom(size, rng=)` | uniform within each bin; without `size` it returns a single number |
+| `FillRandom(source, n, rng=)` | adds `n` numbers distributed like a function or a histogram. From a function, only within the range of the histogram |
 
 `Draw` shows the curve of the last `Fit` until the histogram changes; `fit=False` hides it. It draws on the [active canvas](plots.md#the-active-canvas), if there is one, otherwise in a new figure.
 

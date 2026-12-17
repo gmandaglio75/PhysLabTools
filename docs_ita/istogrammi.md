@@ -39,7 +39,7 @@ Con `counts` si possono indicare anche `errors` oppure `sumw2` (il quadrato degl
 ### Metodi in stile ROOT
 
 ```python
-from physanalysis import expo
+from physanalysis import expo, gaus
 
 fit = h.Fit(expo)                        # vedi la pagina sui fit
 ax = h.Draw("E", label="dati")           # dati e ultimo fit
@@ -47,6 +47,10 @@ h.Integral(1, 3)                         # contenuto tra x = 1 e x = 3
 h.Interpolate(2.2)                       # interpolazione tra i centri
 h.GetCumulative(normalize=True)          # nuovo istogramma, arriva a 1
 h.GetRandom(100, rng=rng)                # numeri distribuiti come h
+
+simulato = Histogram1D(bins=50, range=(0, 10))
+simulato.FillRandom(gaus(0, 10, [1, 5, 0.5]), 1000, rng=rng)   # come in ROOT
+simulato.FillRandom(h, 500, rng=rng)     # anche da un altro istogramma
 ```
 
 | Metodo | Note |
@@ -57,6 +61,7 @@ h.GetRandom(100, rng=rng)                # numeri distribuiti come h
 | `Interpolate(x)` | lineare; costante oltre il primo e l'ultimo centro |
 | `GetCumulative(forward=, normalize=)` | somma progressiva, da sinistra o da destra |
 | `GetRandom(size, rng=)` | uniforme dentro ogni bin; senza `size` restituisce un solo numero |
+| `FillRandom(sorgente, n, rng=)` | aggiunge `n` numeri distribuiti come una funzione o un istogramma. Da una funzione, solo dentro l'intervallo dell'istogramma |
 
 `Draw` mostra la curva dell'ultimo `Fit` finché l'istogramma non cambia; `fit=False` la nasconde. Disegna sulla [canvas attiva](grafici.md#la-canvas-attiva), se c'è, altrimenti in una figura nuova.
 

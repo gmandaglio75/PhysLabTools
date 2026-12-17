@@ -596,6 +596,37 @@ class Histogram1D:
         values = self.edges[bins] + self.widths[bins] * rng.random(size)
         return float(values) if size is None else values
 
+    def FillRandom(self, source, n, *, rng=None):
+        """Fill with ``n`` random numbers distributed like a function or a histogram.
+
+        As in ROOT, a function is sampled only within the range of this
+        histogram, so nothing ends in the flow bins; numbers from another
+        histogram can. ``rng`` is a seed or a ``numpy.random.Generator``.
+        Returns the histogram itself.
+
+        Parameters
+        ----------
+        source : Function1D or Histogram1D
+            For example ``gaus(0, 10, [1, 5, 0.5])``.
+        n : int
+            How many numbers.
+        """
+        if isinstance(n, (bool, np.bool_)) or not float(n).is_integer() or n < 1:
+            raise ValueError("n must be a positive integer.")
+        n = int(n)
+        if isinstance(source, Histogram1D):
+            return self.fill(source.GetRandom(n, rng=rng))
+        if not hasattr(source, "GetRandom") or not hasattr(source, "xmin"):
+            raise TypeError(
+                "source must be a Function1D, such as gaus(0, 10, [1, 5, 0.5]), "
+                "or a Histogram1D."
+            )
+        low = max(float(source.xmin), float(self.edges[0]))
+        high = min(float(source.xmax), float(self.edges[-1]))
+        if not high > low:
+            raise ValueError("The range of the function does not overlap the histogram.")
+        return self.fill(source.GetRandom(n, xmin=low, xmax=high, rng=rng))
+
     def __repr__(self):
         return (
             "Histogram1D("
