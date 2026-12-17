@@ -25,7 +25,7 @@
 | `"gaus(0)+pol1(3)"` | `gaus + pol1` |
 | `TH2D`, `ProjectionX()` | `Histogram2D`, `project_x()` |
 | `TEfficiency` | `Efficiency` |
-| `TGraph`, `TGraphErrors` | `Graph1D`; only for drawing, `Graph` and `GraphErrors` in `physcanvas` |
+| `TGraph`, `TGraphErrors` | `Graph1D`, from a file `Graph1D.from_file`; only for drawing, `Graph` and `GraphErrors` in `physcanvas` |
 | `g.Fit("pol1")`, `g.Eval(x)`, `g.Draw("AP")` | `g.Fit(pol1)`, the others are the same |
 | `TCanvas c("c", "title")`, `c.cd()`, `c.Divide(2, 1)`, `c.cd(2)` | `c = Canvas("title")`, the others are the same |
 | `c.SetLogy()`, `c.SaveAs("a.pdf")`, `c.Clear()`, `c.Draw()` | `c.logy()`, `c.save("a.pdf")`, `c.clear()`, `c.show()` |

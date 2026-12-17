@@ -1,5 +1,9 @@
 """physanalysis — Physics analysis toolkit built on NumPy and SciPy.
 
+New in 0.9.0
+------------
+- ``Graph1D.from_file``      — points read from a text file, as with ``TGraphErrors``
+
 New in 0.8.1
 ------------
 - ``GenPhaseSpace``          — full precision with massless and very fast particles
@@ -38,7 +42,7 @@ from importlib.metadata import PackageNotFoundError, version
 try:
     __version__ = version("physanalysis")
 except PackageNotFoundError:
-    __version__ = "0.8.1"
+    __version__ = "0.9.0"
 
 # --- Core (unchanged from 0.3.0) ---
 from .random import GetRandom, GetRandom2D

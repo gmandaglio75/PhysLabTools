@@ -63,6 +63,55 @@ class Graph1D:
     def copy(self):
         return Graph1D(self.x, self.y, yerr=self.yerr, xerr=self.xerr)
 
+    @classmethod
+    def from_file(cls, path, columns=None, *, delimiter=None, skiprows=0, comments="#"):
+        """Read the points from a text file in columns, as ROOT's ``TGraphErrors``.
+
+        The columns are read as ``x y``, ``x y ey`` or ``x y ex ey``,
+        depending on how many there are. Lines starting with ``comments``
+        and blank lines are ignored.
+
+        Parameters
+        ----------
+        path : str or Path
+            The text file.
+        columns : sequence of int, optional
+            The 2, 3 or 4 columns to use, counted from 0 and given in the
+            order above; for example ``(0, 2, 3)`` for x, y and ey. By default
+            all columns, which must then be 2, 3 or 4.
+        delimiter : str, optional
+            The separator, for example ``","`` for a CSV file. By default any
+            whitespace.
+        skiprows : int
+            Lines to skip at the start, for example a header without ``#``.
+        comments : str
+            The character that starts a comment.
+        """
+        if columns is not None:
+            columns = [int(c) for c in columns]
+            if not 2 <= len(columns) <= 4:
+                raise ValueError("columns must list 2, 3 or 4 columns: x y [ey] or x y ex ey.")
+        with warnings.catch_warnings():
+            warnings.filterwarnings("ignore", "loadtxt: input contained no data")
+            data = np.loadtxt(
+                path, delimiter=delimiter, skiprows=skiprows, comments=comments,
+                usecols=columns, ndmin=2,
+            )
+        if data.shape[0] == 0:
+            raise ValueError(f"{path} contains no points.")
+        n = data.shape[1]
+        if not 2 <= n <= 4:
+            raise ValueError(
+                f"{path} has {n} columns: expected 2 (x y), 3 (x y ey) or 4 (x y ex ey). "
+                "Choose them with columns=."
+            )
+        x, y = data[:, 0], data[:, 1]
+        if n == 2:
+            return cls(x, y)
+        if n == 3:
+            return cls(x, y, yerr=data[:, 2])
+        return cls(x, y, xerr=data[:, 2], yerr=data[:, 3])
+
     def _curve(self):
         """Points sorted by x, with the mean of y where x is repeated."""
         x, index, n = np.unique(self.x, return_inverse=True, return_counts=True)

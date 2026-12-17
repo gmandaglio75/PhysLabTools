@@ -105,6 +105,9 @@ print(g.Fit(pol1).report())
 g.Draw()
 ```
 
+`Graph1D.from_file("measurements.txt")` reads the points from a text file in
+columns `x y`, `x y ey` or `x y ex ey`, as `TGraphErrors` does.
+
 Differences from ROOT:
 
 - `Fit` uses the **Poisson likelihood** for unweighted histograms, ROOT the

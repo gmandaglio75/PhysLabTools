@@ -30,9 +30,37 @@ g.Integral(1, 4)                         # area under the line through the point
 | `Eval(x)`, `Interpolate(x)` | linear; beyond the ends it continues with the slope of the last segment, as in ROOT |
 | `Integral(xmin, xmax)` | area between the line and the x axis; nothing is counted beyond the points |
 | `GetRandom(size, rng=)` | random numbers with the line as density |
+| `from_file(file, columns=, delimiter=, skiprows=)` | reads the points from a text file, see below |
 | `copy()` | independent copy |
 
 Properties: `x`, `y`, `xerr`, `yerr`, `n_points`. The points can be in any order. If several points have the same x, `Eval`, `Integral` and `GetRandom` use the mean of their y.
+
+## Reading points from a file
+
+As `TGraphErrors("measurements.txt")` in ROOT, `Graph1D.from_file` reads a text file in columns:
+
+```python
+from pathlib import Path
+
+Path("measurements.txt").write_text("""\
+# x    y     ey
+1.0   2.1   0.2
+2.0   3.9   0.2
+3.0   6.2   0.3
+""")
+
+g = Graph1D.from_file("measurements.txt")
+```
+
+| Columns | Read as |
+|---|---|
+| 2 | `x y` |
+| 3 | `x y ey` |
+| 4 | `x y ex ey`, as in ROOT |
+
+- **Comments and blank lines** are ignored: lines starting with `#` and empty lines.
+- **Other columns**: choose the ones to use with `columns=`, counting from 0 and in the order of the table. For example `columns=(0, 2, 3)` for x, y and ey.
+- **CSV**: `delimiter=","`. With a header line without `#`, add `skiprows=1`.
 
 ## Fits
 

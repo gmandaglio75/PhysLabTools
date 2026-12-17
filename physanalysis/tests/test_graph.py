@@ -234,3 +234,62 @@ def test_function1d_can_be_fitted_and_drawn(plt):
     g.Fit(f)
     ax = g.Draw()
     assert f.Draw("same") is ax
+
+
+# --- from_file ---------------------------------------------------------------
+
+def _write(tmp_path, text, name="points.txt"):
+    path = tmp_path / name
+    path.write_text(text)
+    return path
+
+
+def test_from_file_two_columns(tmp_path):
+    g = Graph1D.from_file(_write(tmp_path, "# x y\n1 2.1\n2 3.9\n\n3 6.2\n"))
+    np.testing.assert_array_equal(g.x, [1, 2, 3])
+    np.testing.assert_array_equal(g.y, [2.1, 3.9, 6.2])
+    assert g.yerr is None and g.xerr is None
+
+
+def test_from_file_three_columns_are_x_y_ey(tmp_path):
+    g = Graph1D.from_file(_write(tmp_path, "1 2.1 0.2\n2 3.9 0.3\n"))
+    np.testing.assert_array_equal(g.yerr, [0.2, 0.3])
+    assert g.xerr is None
+
+
+def test_from_file_four_columns_are_x_y_ex_ey(tmp_path):
+    g = Graph1D.from_file(_write(tmp_path, "1 2.1 0.05 0.2\n2 3.9 0.06 0.3\n"))
+    np.testing.assert_array_equal(g.xerr, [0.05, 0.06])
+    np.testing.assert_array_equal(g.yerr, [0.2, 0.3])
+
+
+def test_from_file_csv_with_header(tmp_path):
+    path = _write(tmp_path, "x,y,ey\n1,2.1,0.2\n2,3.9,0.3\n", "points.csv")
+    g = Graph1D.from_file(path, delimiter=",", skiprows=1)
+    np.testing.assert_array_equal(g.y, [2.1, 3.9])
+
+
+def test_from_file_single_point(tmp_path):
+    g = Graph1D.from_file(_write(tmp_path, "1 2.1 0.2\n"))
+    assert len(g) == 1 and g.yerr[0] == 0.2
+
+
+def test_from_file_chosen_columns(tmp_path):
+    path = _write(tmp_path, "1 99 2.1 0.2\n2 99 3.9 0.3\n")
+    g = Graph1D.from_file(path, columns=(0, 2, 3))
+    np.testing.assert_array_equal(g.y, [2.1, 3.9])
+    np.testing.assert_array_equal(g.yerr, [0.2, 0.3])
+
+
+def test_from_file_rejects_wrong_number_of_columns(tmp_path):
+    with pytest.raises(ValueError, match="5 columns"):
+        Graph1D.from_file(_write(tmp_path, "1 2 3 4 5\n"))
+    with pytest.raises(ValueError, match="1 columns"):
+        Graph1D.from_file(_write(tmp_path, "1\n2\n"))
+    with pytest.raises(ValueError, match="2, 3 or 4"):
+        Graph1D.from_file(_write(tmp_path, "1 2\n"), columns=(0,))
+
+
+def test_from_file_rejects_empty_file(tmp_path):
+    with pytest.raises(ValueError, match="no points"):
+        Graph1D.from_file(_write(tmp_path, "# nothing\n"))

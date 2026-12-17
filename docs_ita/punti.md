@@ -30,9 +30,37 @@ g.Integral(1, 4)                         # area sotto la spezzata
 | `Eval(x)`, `Interpolate(x)` | lineare; oltre gli estremi prosegue con la pendenza dell'ultimo tratto, come in ROOT |
 | `Integral(xmin, xmax)` | area tra la spezzata e l'asse x; oltre i punti non conta nulla |
 | `GetRandom(size, rng=)` | numeri casuali con la spezzata come densità |
+| `from_file(file, columns=, delimiter=, skiprows=)` | legge i punti da un file di testo, vedi sotto |
 | `copy()` | copia indipendente |
 
 Proprietà: `x`, `y`, `xerr`, `yerr`, `n_points`. I punti possono essere in qualsiasi ordine. Se più punti hanno la stessa x, `Eval`, `Integral` e `GetRandom` usano la media delle y.
+
+## Leggere i punti da un file
+
+Come `TGraphErrors("misure.txt")` in ROOT, `Graph1D.from_file` legge un file di testo a colonne:
+
+```python
+from pathlib import Path
+
+Path("misure.txt").write_text("""\
+# x    y     ey
+1.0   2.1   0.2
+2.0   3.9   0.2
+3.0   6.2   0.3
+""")
+
+g = Graph1D.from_file("misure.txt")
+```
+
+| Colonne | Lette come |
+|---|---|
+| 2 | `x y` |
+| 3 | `x y ey` |
+| 4 | `x y ex ey`, come in ROOT |
+
+- **Commenti e righe vuote** sono ignorati: le righe che cominciano con `#` e quelle vuote.
+- **Altre colonne**: scegli quelle da usare con `columns=`, contando da 0 e nell'ordine della tabella. Per esempio `columns=(0, 2, 3)` per x, y ed ey.
+- **CSV**: `delimiter=","`. Con una riga di intestazione senza `#` aggiungi `skiprows=1`.
 
 ## Fit
 
