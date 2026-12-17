@@ -33,7 +33,7 @@ g.Integral(1, 4)                         # area under the line through the point
 | `from_file(file, columns=, delimiter=, decimal=, skiprows=)` | reads the points from a text file, see below |
 | `copy()` | independent copy |
 
-Properties: `x`, `y`, `xerr`, `yerr`, `n_points`. The points can be in any order. If several points have the same x, `Eval`, `Integral` and `GetRandom` use the mean of their y.
+Properties: `x`, `y`, `xerr`, `yerr`, `n_points`, and for [asymmetric errors](#asymmetric-errors) `yerr_low`, `yerr_high`, `xerr_low`, `xerr_high`. The points can be in any order. If several points have the same x, `Eval`, `Integral` and `GetRandom` use the mean of their y.
 
 ## Reading points from a file
 
@@ -57,11 +57,31 @@ g = Graph1D.from_file("measurements.txt")
 | 2 | `x y` |
 | 3 | `x y ey` |
 | 4 | `x y ex ey`, as in ROOT |
+| 6 | `x y exl exh eyl eyh`, as `TGraphAsymmErrors` |
 
 - **Comments and blank lines** are ignored: lines starting with `#` and empty lines.
 - **Other columns**: choose the ones to use with `columns=`, counting from 0 and in the order of the table. For example `columns=(0, 2, 3)` for x, y and ey.
 - **CSV**: `delimiter=","`. With a header line without `#`, add `skiprows=1`.
 - **Excel in Italian** and other languages with a decimal comma saves CSV files with `;` between columns and numbers such as `2,1`: use `Graph1D.from_file("measurements.csv", delimiter=";", decimal=",", skiprows=1)`. The encodings of Excel are recognized automatically.
+
+## Asymmetric errors
+
+As with ROOT's `TGraphAsymmErrors`, each point can have a different error below and above, or to its left and right:
+
+```python
+asymmetric = Graph1D(
+    [1, 2, 3, 4], [2.0, 4.1, 5.9, 8.2],
+    yerr_low=0.2, yerr_high=[0.5, 0.6, 0.4, 0.7],   # a number, or one value per point
+)
+asymmetric.yerr_low, asymmetric.yerr_high            # errors below and above
+fit = asymmetric.Fit(pol1)
+asymmetric.Draw()
+```
+
+- **In the fit** each point uses, as in ROOT, the error on the side of the curve: the upper one where the curve passes above the point. The fit is repeated until these choices no longer change, and the report says so.
+- **With asymmetric errors on x** (`xerr_low`, `xerr_high`) the fit uses ODR, choosing for each point the error on the side where the curve is.
+- **Both sides** must be positive for the fit. An error of zero on one side, for example an efficiency equal to 1, can be drawn but not fitted: for efficiencies there is [`Efficiency`](histograms.md#efficiency).
+- `yerr` holds two rows, low and high: it is the form Matplotlib uses, and `Graph1D(x, y, yerr=...)` accepts it too.
 
 ## Fits
 

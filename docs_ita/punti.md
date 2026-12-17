@@ -33,7 +33,7 @@ g.Integral(1, 4)                         # area sotto la spezzata
 | `from_file(file, columns=, delimiter=, decimal=, skiprows=)` | legge i punti da un file di testo, vedi sotto |
 | `copy()` | copia indipendente |
 
-Proprietà: `x`, `y`, `xerr`, `yerr`, `n_points`. I punti possono essere in qualsiasi ordine. Se più punti hanno la stessa x, `Eval`, `Integral` e `GetRandom` usano la media delle y.
+Proprietà: `x`, `y`, `xerr`, `yerr`, `n_points`, e per gli [errori asimmetrici](#errori-asimmetrici) `yerr_low`, `yerr_high`, `xerr_low`, `xerr_high`. I punti possono essere in qualsiasi ordine. Se più punti hanno la stessa x, `Eval`, `Integral` e `GetRandom` usano la media delle y.
 
 ## Leggere i punti da un file
 
@@ -57,11 +57,31 @@ g = Graph1D.from_file("misure.txt")
 | 2 | `x y` |
 | 3 | `x y ey` |
 | 4 | `x y ex ey`, come in ROOT |
+| 6 | `x y exl exh eyl eyh`, come `TGraphAsymmErrors` |
 
 - **Commenti e righe vuote** sono ignorati: le righe che cominciano con `#` e quelle vuote.
 - **Altre colonne**: scegli quelle da usare con `columns=`, contando da 0 e nell'ordine della tabella. Per esempio `columns=(0, 2, 3)` per x, y ed ey.
 - **CSV**: `delimiter=","`. Con una riga di intestazione senza `#` aggiungi `skiprows=1`.
 - **Excel in italiano** salva i CSV con `;` tra le colonne e la virgola decimale (`2,1`): usa `Graph1D.from_file("misure.csv", delimiter=";", decimal=",", skiprows=1)`. Le codifiche di Excel sono riconosciute da sole.
+
+## Errori asimmetrici
+
+Come `TGraphAsymmErrors` di ROOT, ogni punto può avere un errore diverso sotto e sopra, o a sinistra e a destra:
+
+```python
+asimmetrico = Graph1D(
+    [1, 2, 3, 4], [2.0, 4.1, 5.9, 8.2],
+    yerr_low=0.2, yerr_high=[0.5, 0.6, 0.4, 0.7],   # un numero, oppure un valore per punto
+)
+asimmetrico.yerr_low, asimmetrico.yerr_high          # errori sotto e sopra
+fit = asimmetrico.Fit(pol1)
+asimmetrico.Draw()
+```
+
+- **Nel fit** ogni punto usa, come in ROOT, l'errore dal lato in cui passa la curva: quello superiore se la curva passa sopra il punto. Il fit si ripete finché queste scelte non cambiano più, e il resoconto lo segnala.
+- **Con errori asimmetrici su x** (`xerr_low`, `xerr_high`) il fit usa ODR, scegliendo per ogni punto l'errore dal lato verso cui si trova la curva.
+- **Entrambi i lati** devono essere positivi per il fit. Un errore nullo da un lato, per esempio un'efficienza uguale a 1, si disegna ma non si può usare nel fit: per le efficienze c'è [`Efficiency`](istogrammi.md#efficiency).
+- `yerr` contiene due righe, basso e alto: è la forma che usa Matplotlib, ed è accettata anche da `Graph1D(x, y, yerr=...)`.
 
 ## Fit
 

@@ -130,7 +130,8 @@ g.Draw()
 ```
 
 `Graph1D.from_file("measurements.txt")` reads the points from a text file in
-columns `x y`, `x y ey` or `x y ex ey`, as `TGraphErrors` does.
+columns `x y`, `x y ey` or `x y ex ey`, as `TGraphErrors` does. Asymmetric
+errors, as in `TGraphAsymmErrors`, are given with `yerr_low=` and `yerr_high=`.
 
 Differences from ROOT:
 

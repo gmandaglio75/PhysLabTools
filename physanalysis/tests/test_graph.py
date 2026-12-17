@@ -286,7 +286,7 @@ def test_from_file_rejects_wrong_number_of_columns(tmp_path):
         Graph1D.from_file(_write(tmp_path, "1 2 3 4 5\n"))
     with pytest.raises(ValueError, match="1 columns"):
         Graph1D.from_file(_write(tmp_path, "1\n2\n"))
-    with pytest.raises(ValueError, match="2, 3 or 4"):
+    with pytest.raises(ValueError, match="2, 3, 4 or 6"):
         Graph1D.from_file(_write(tmp_path, "1 2\n"), columns=(0,))
 
 
@@ -326,3 +326,131 @@ def test_from_file_rejects_comma_as_both(tmp_path):
         Graph1D.from_file(_write(tmp_path, "1,5\n"), delimiter=",", decimal=",")
     with pytest.raises(ValueError, match="decimal must"):
         Graph1D.from_file(_write(tmp_path, "1 2\n"), decimal=";")
+
+
+# --- asymmetric errors, as TGraphAsymmErrors --------------------------------
+
+def test_asymmetric_errors_are_stored_as_low_and_high_rows():
+    g = Graph1D([1, 2, 3], [2, 4, 6], yerr_low=0.1, yerr_high=[0.2, 0.3, 0.4])
+    assert g.yerr.shape == (2, 3)
+    np.testing.assert_array_equal(g.yerr_low, [0.1, 0.1, 0.1])
+    np.testing.assert_array_equal(g.yerr_high, [0.2, 0.3, 0.4])
+    assert g.xerr is None and g.xerr_low is None
+    np.testing.assert_array_equal(g.copy().yerr, g.yerr)
+    # The same form is accepted back, as in Matplotlib
+    np.testing.assert_array_equal(Graph1D(g.x, g.y, yerr=g.yerr).yerr, g.yerr)
+
+
+def test_equal_low_and_high_errors_are_symmetric():
+    g = Graph1D([1, 2], [2, 4], yerr_low=0.2, yerr_high=0.2, xerr=[0.1, 0.3])
+    assert g.yerr.shape == (2,)
+    np.testing.assert_array_equal(g.yerr_low, g.yerr_high)
+    np.testing.assert_array_equal(g.xerr_low, [0.1, 0.3])
+
+
+def test_asymmetric_errors_rejected_when_inconsistent():
+    with pytest.raises(ValueError, match="together"):
+        Graph1D([1, 2], [2, 4], yerr_low=0.1)
+    with pytest.raises(ValueError, match="either"):
+        Graph1D([1, 2], [2, 4], yerr=0.1, yerr_low=0.1, yerr_high=0.2)
+    with pytest.raises(ValueError, match="non-negative"):
+        Graph1D([1, 2], [2, 4], yerr_low=-0.1, yerr_high=0.2)
+    with pytest.raises(ValueError, match="two rows"):
+        Graph1D([1, 2, 3], [2, 4, 6], yerr=np.ones((3, 3)))
+
+
+def _root_chi2(graph, parameters):
+    """ROOT's chi-square for asymmetric errors on y: the error on the side of the curve."""
+    curve = parameters[0] + parameters[1] * graph.x
+    errors = np.where(curve > graph.y, graph.yerr_high, graph.yerr_low)
+    return np.sum(((graph.y - curve) / errors) ** 2)
+
+
+def test_asymmetric_fit_minimizes_the_root_chi2():
+    from scipy.optimize import minimize
+
+    rng = np.random.default_rng(3)
+    x = np.linspace(0, 10, 15)
+    g = Graph1D(
+        x, 2 * x + 1 + rng.normal(0, 0.5, 15),
+        yerr_low=rng.uniform(0.2, 0.4, 15), yerr_high=rng.uniform(0.6, 1.0, 15),
+    )
+    fit = g.Fit(pol1)
+    reference = minimize(
+        lambda p: _root_chi2(g, p), [0.0, 1.0], method="Nelder-Mead",
+        options={"xatol": 1e-10, "fatol": 1e-12, "maxiter": 20000},
+    )
+    np.testing.assert_allclose(fit.parameters, reference.x, rtol=1e-6)
+    assert fit.chi2 == pytest.approx(reference.fun, rel=1e-9)
+    assert "Asymmetric errors" in fit.report()
+
+
+def test_asymmetric_fit_with_equal_sides_matches_symmetric_fit():
+    x = np.linspace(0, 10, 12)
+    y = 2 * x + 1 + np.random.default_rng(5).normal(0, 0.5, 12)
+    errors = np.vstack([np.full(12, 0.5), np.full(12, 0.5 + 1e-12)])
+    asymmetric = Graph1D(x, y, yerr=errors).Fit(pol1)
+    symmetric = Graph1D(x, y, yerr=0.5).Fit(pol1)
+    np.testing.assert_allclose(asymmetric.parameters, symmetric.parameters, rtol=1e-9)
+    np.testing.assert_allclose(asymmetric.errors, symmetric.errors, rtol=1e-6)
+
+
+def test_asymmetric_fit_follows_the_wider_side():
+    # With large upper errors the curve can pass above the points at little
+    # cost, so it moves up; with large lower errors it moves down
+    x = np.linspace(0, 10, 11)
+    y = 2 * x + 1 + np.where(np.arange(11) % 2, 0.5, -0.5)
+    wide_above = Graph1D(x, y, yerr_low=0.1, yerr_high=1.0).Fit(pol1)
+    wide_below = Graph1D(x, y, yerr_low=1.0, yerr_high=0.1).Fit(pol1)
+    assert wide_below.parameters[0] < 1 < wide_above.parameters[0]
+
+
+def test_asymmetric_errors_on_x_use_odr():
+    x = np.linspace(1, 10, 12)
+    y = 2 * x + 1 + np.random.default_rng(6).normal(0, 0.5, 12)
+    fit = Graph1D(x, y, yerr=0.5, xerr_low=0.1, xerr_high=0.3).Fit(pol1)
+    assert fit.method == "odr"
+    assert fit.parameters[1] == pytest.approx(2, abs=0.2)
+    with pytest.raises(ValueError, match="positive xerr"):
+        Graph1D(x, y, yerr=0.5, xerr_low=0.0, xerr_high=0.3).Fit(pol1)
+    assert Graph1D(x, y, yerr=0.5, xerr_low=0.0, xerr_high=0.3).Fit(pol1, method="chi2")
+
+
+def test_asymmetric_fit_needs_both_sides_positive():
+    with pytest.raises(ValueError, match="below and above"):
+        Graph1D([1, 2, 3, 4], [2, 4, 6, 8], yerr_low=0.0, yerr_high=0.3).Fit(pol1)
+
+
+def test_from_file_six_columns_are_root_asymmetric(tmp_path):
+    g = Graph1D.from_file(_write(tmp_path, "# x y exl exh eyl eyh\n1 2 0.1 0.2 0.3 0.4\n2 4 0.1 0.2 0.3 0.5\n"))
+    np.testing.assert_array_equal(g.xerr_low, [0.1, 0.1])
+    np.testing.assert_array_equal(g.xerr_high, [0.2, 0.2])
+    np.testing.assert_array_equal(g.yerr_low, [0.3, 0.3])
+    np.testing.assert_array_equal(g.yerr_high, [0.4, 0.5])
+
+
+def test_asymmetric_errors_are_drawn():
+    pytest.importorskip("physcanvas")
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    g = Graph1D([1, 2, 3], [5, 5, 5], yerr_low=0.5, yerr_high=2.0)
+    ax = g.Draw(fit=False)
+    segments = ax.collections[0].get_segments()
+    np.testing.assert_allclose([s[0][1] for s in segments], 4.5)
+    np.testing.assert_allclose([s[1][1] for s in segments], 7.0)
+    plt.close("all")
+
+
+def test_old_physcanvas_gives_a_clear_message(monkeypatch):
+    pc = pytest.importorskip("physcanvas")
+
+    def old_graph_errors(x, y, *, xerr=None, yerr=None, **kwargs):
+        if yerr is not None and np.ndim(yerr) == 2:
+            raise ValueError("yerr must match x and y.")
+
+    monkeypatch.setattr(pc, "GraphErrors", old_graph_errors)
+    with pytest.raises(ImportError, match="physcanvas 0.6.0"):
+        Graph1D([1, 2], [1, 2], yerr_low=0.1, yerr_high=0.2).Draw()

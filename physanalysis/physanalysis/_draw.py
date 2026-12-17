@@ -18,6 +18,15 @@ def _physcanvas():
     return physcanvas
 
 
+def _accepts_asymmetric(pc):
+    """Whether this physcanvas draws asymmetric errors (from 0.6.0)."""
+    try:
+        pc.GraphErrors([0.0], [0.0], yerr=[[0.0], [0.0]])
+    except ValueError:
+        return False
+    return True
+
+
 class _Target:
     """Axes to draw on, with their canvas if there is one."""
 
@@ -120,6 +129,12 @@ def draw_histogram(histogram, option, ax, color, label, function):
 
 def draw_graph(graph, option, ax, color, label, function):
     pc = _physcanvas()
+    asymmetric = any(e is not None and e.ndim == 2 for e in (graph.xerr, graph.yerr))
+    if asymmetric and not _accepts_asymmetric(pc):
+        raise ImportError(
+            "Drawing asymmetric errors requires physcanvas 0.6.0 or later: "
+            "update it with pip install --upgrade ./physcanvas"
+        )
     option, same = _letters(option)
     letters = set(option) - set(" ,")
     if not letters <= set("APL"):

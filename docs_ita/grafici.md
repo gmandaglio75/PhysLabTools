@@ -152,7 +152,7 @@ L'opzione si passa a `c.draw(oggetto, option="...")`. Le lettere si combinano.
 | `HistPlot(h)` | istogramma | `"H"` contorno (predefinita), `"HF"` pieno, `"E"` punti con errori |
 | `Hist2DPlot(h2)` | mappa a colori | `"Z"` scala dei colori (predefinita) |
 | `Graph(x, y)` | linea e punti | `"L"`, `"P"`, `"LP"` (predefinita) |
-| `GraphErrors(x, y, xerr=, yerr=)` | punti con errori | `"P"` (predefinita), `"L"`, `"LP"` |
+| `GraphErrors(x, y, xerr=, yerr=)` | punti con errori; per errori asimmetrici, due righe `(basso, alto)` | `"P"` (predefinita), `"L"`, `"LP"` |
 | `Function(f, xmin, xmax, parameters=)` | curva | |
 | `Function2D(f, xmin, xmax, ymin, ymax)` | mappa di f(x, y) | `"Z"` (predefinita), `"C"` curve di livello |
 | `ConfidenceBand(x, basso, alto)` | banda | `"L"` aggiunge i bordi |

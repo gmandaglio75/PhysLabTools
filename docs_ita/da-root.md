@@ -26,7 +26,7 @@
 | `"gaus(0)+pol1(3)"` | `gaus + pol1` |
 | `TH2D`, `ProjectionX()` | `Histogram2D`, `project_x()` |
 | `TEfficiency` | `Efficiency` |
-| `TGraph`, `TGraphErrors` | `Graph1D`, da un file `Graph1D.from_file`; solo per disegnare, `Graph` e `GraphErrors` di `physcanvas` |
+| `TGraph`, `TGraphErrors`, `TGraphAsymmErrors` | `Graph1D`, con `yerr_low=`, `yerr_high=` per gli errori asimmetrici, da un file `Graph1D.from_file`; solo per disegnare, `Graph` e `GraphErrors` di `physcanvas` |
 | `g.Fit("pol1")`, `g.Eval(x)`, `g.Draw("AP")` | `g.Fit(pol1)`, gli altri identici |
 | `TCanvas c("c", "titolo")`, `c.cd()`, `c.Divide(2, 1)`, `c.cd(2)` | `c = Canvas("titolo")`, gli altri identici |
 | `c.SetLogy()`, `c.SaveAs("a.pdf")`, `c.Clear()`, `c.Draw()` | `c.logy()`, `c.save("a.pdf")`, `c.clear()`, `c.show()` |
@@ -53,4 +53,4 @@
 11. **`GetRandom` dei punti.** `Graph1D` ce l'ha, `TGraph` no.
 12. **Canvas attiva.** `Draw()` usa la canvas attiva come in ROOT, ma senza una canvas apre ogni volta una figura nuova. In Jupyter la canvas resta attiva solo fino alla fine della cella: nella successiva chiama `c.cd()`.
 
-Non ci sono equivalenti di `TGraphAsymmErrors`, `TProfile`, `TSpectrum`, `Chi2Test` e `KolmogorovTest`. Per unfolding, RooFit e TMVA conviene usare pacchetti dedicati.
+Non ci sono equivalenti di `TProfile`, `TSpectrum`, `Chi2Test` e `KolmogorovTest`. Per unfolding, RooFit e TMVA conviene usare pacchetti dedicati.

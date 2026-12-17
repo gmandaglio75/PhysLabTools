@@ -152,7 +152,7 @@ The option is passed to `c.draw(object, option="...")`. Letters can be combined.
 | `HistPlot(h)` | histogram | `"H"` outline (default), `"HF"` filled, `"E"` points with errors |
 | `Hist2DPlot(h2)` | color map | `"Z"` color scale (default) |
 | `Graph(x, y)` | line and points | `"L"`, `"P"`, `"LP"` (default) |
-| `GraphErrors(x, y, xerr=, yerr=)` | points with errors | `"P"` (default), `"L"`, `"LP"` |
+| `GraphErrors(x, y, xerr=, yerr=)` | points with errors; for asymmetric errors, two rows `(low, high)` | `"P"` (default), `"L"`, `"LP"` |
 | `Function(f, xmin, xmax, parameters=)` | curve | |
 | `Function2D(f, xmin, xmax, ymin, ymax)` | map of f(x, y) | `"Z"` (default), `"C"` contour lines |
 | `ConfidenceBand(x, low, high)` | band | `"L"` adds the edges |

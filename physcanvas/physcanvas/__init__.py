@@ -1,5 +1,9 @@
 """physcanvas — ROOT-inspired plotting on top of Matplotlib.
 
+New in 0.6.0
+------------
+- :class:`GraphErrors` accepts asymmetric errors, as ``TGraphAsymmErrors``
+
 New in 0.5.0
 ------------
 - :func:`set_interactive` shows each figure as soon as it is drawn, as in ROOT
@@ -29,7 +33,7 @@ from importlib.metadata import PackageNotFoundError, version
 try:
     __version__ = version("physcanvas")
 except PackageNotFoundError:
-    __version__ = "0.5.0"
+    __version__ = "0.6.0"
 
 # --- 0.1.0 / 0.2.0 ---
 from .canvas import Canvas, active_canvas, set_interactive

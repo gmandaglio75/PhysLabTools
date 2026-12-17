@@ -35,6 +35,12 @@ class Graph(Drawable):
         )[0]
 
 class GraphErrors(Graph):
+    """Points with error bars, as ROOT's ``TGraphErrors`` and ``TGraphAsymmErrors``.
+
+    ``xerr`` and ``yerr`` are a number, one value per point, or two rows
+    ``(low, high)`` for asymmetric errors, as in Matplotlib.
+    """
+
     def __init__(self, x, y, *, xerr=None, yerr=None, label=None, style=None):
         super().__init__(x, y, label=label, style=style)
         self.xerr = self._validate_error(xerr, "xerr")
@@ -48,8 +54,13 @@ class GraphErrors(Graph):
             if array < 0 or not np.isfinite(array):
                 raise ValueError(f"{name} must be finite and non-negative.")
             return float(array)
-        if array.shape != self.x.shape or np.any(array < 0) or not np.all(np.isfinite(array)):
-            raise ValueError(f"{name} must be finite, non-negative and match x and y.")
+        # One value per point, or two rows (low, high) for asymmetric errors
+        shapes = (self.x.shape, (2,) + self.x.shape)
+        if array.shape not in shapes or np.any(array < 0) or not np.all(np.isfinite(array)):
+            raise ValueError(
+                f"{name} must be finite, non-negative and match x and y: one value "
+                "per point, or two rows (low, high) for asymmetric errors."
+            )
         return array
 
     def draw(self, ax, option=None, **kwargs):

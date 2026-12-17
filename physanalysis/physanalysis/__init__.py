@@ -1,5 +1,9 @@
 """physanalysis — Physics analysis toolkit built on NumPy and SciPy.
 
+New in 0.10.0
+-------------
+- ``Graph1D`` asymmetric errors (``yerr_low``, ``yerr_high``...), as ``TGraphAsymmErrors``
+
 New in 0.9.0
 ------------
 - ``Graph1D.from_file``      — points read from a text file, as with ``TGraphErrors``
@@ -43,7 +47,7 @@ from importlib.metadata import PackageNotFoundError, version
 try:
     __version__ = version("physanalysis")
 except PackageNotFoundError:
-    __version__ = "0.9.0"
+    __version__ = "0.10.0"
 
 # --- Core (unchanged from 0.3.0) ---
 from .random import GetRandom, GetRandom2D

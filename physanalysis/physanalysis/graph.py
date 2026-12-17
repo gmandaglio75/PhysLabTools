@@ -11,9 +11,7 @@ from .fit import Fit
 from .histogram_fit import _as_function, _check_p0, _FunctionFit
 
 
-def _errors(values, x, name):
-    if values is None:
-        return None
+def _symmetric(values, x, name):
     values = np.array(values, dtype=float)
     if values.ndim == 0:
         values = np.full(x.shape, float(values))
@@ -22,6 +20,34 @@ def _errors(values, x, name):
             f"{name} must be a number or one value per point, finite and non-negative."
         )
     return values
+
+
+def _errors(values, low, high, x, name):
+    """One value per point, or two rows (low, high) when they differ."""
+    if low is not None or high is not None:
+        if values is not None:
+            raise ValueError(f"Give either {name} or {name}_low and {name}_high.")
+        if low is None or high is None:
+            raise ValueError(f"{name}_low and {name}_high must be given together.")
+        values = [_symmetric(low, x, f"{name}_low"), _symmetric(high, x, f"{name}_high")]
+    if values is None:
+        return None
+    array = np.array(values, dtype=float)
+    if array.ndim < 2:
+        return _symmetric(array, x, name)
+    if array.shape != (2,) + x.shape or not np.all(np.isfinite(array)) or np.any(array < 0):
+        raise ValueError(
+            f"Asymmetric {name} must have two rows (low, high) of one value per "
+            "point, finite and non-negative."
+        )
+    return array[0] if np.array_equal(array[0], array[1]) else array
+
+
+def _side(errors, row):
+    """The low (row 0) or high (row 1) errors, also when they are symmetric."""
+    if errors is None or errors.ndim == 1:
+        return errors
+    return errors[row]
 
 
 def _read_text(path):
@@ -50,21 +76,48 @@ class Graph1D:
         Coordinates of the points.
     yerr, xerr : float or array-like, optional
         Errors (one standard deviation). A number applies to all points.
+    yerr_low, yerr_high, xerr_low, xerr_high : float or array-like, optional
+        Asymmetric errors, as in ROOT's ``TGraphAsymmErrors``: below and above
+        the point, or to its left and right. They are stored in ``yerr`` and
+        ``xerr`` as two rows (low, high), the form Matplotlib uses.
     """
 
-    def __init__(self, x, y, *, yerr=None, xerr=None):
+    def __init__(
+        self, x, y, *, yerr=None, xerr=None,
+        yerr_low=None, yerr_high=None, xerr_low=None, xerr_high=None,
+    ):
         self.x, self.y = np.array(x, dtype=float), np.array(y, dtype=float)
         if self.x.ndim != 1 or self.x.size == 0 or self.x.shape != self.y.shape:
             raise ValueError("x and y must be one-dimensional, not empty and equally long.")
         if not np.all(np.isfinite(self.x)) or not np.all(np.isfinite(self.y)):
             raise ValueError("x and y must contain finite values.")
-        self.yerr = _errors(yerr, self.x, "yerr")
-        self.xerr = _errors(xerr, self.x, "xerr")
+        self.yerr = _errors(yerr, yerr_low, yerr_high, self.x, "yerr")
+        self.xerr = _errors(xerr, xerr_low, xerr_high, self.x, "xerr")
         self._fitted = None
 
     @property
     def n_points(self):
         return self.x.size
+
+    @property
+    def yerr_low(self):
+        """Errors below the points; equal to ``yerr`` if they are symmetric."""
+        return _side(self.yerr, 0)
+
+    @property
+    def yerr_high(self):
+        """Errors above the points; equal to ``yerr`` if they are symmetric."""
+        return _side(self.yerr, 1)
+
+    @property
+    def xerr_low(self):
+        """Errors to the left of the points; equal to ``xerr`` if they are symmetric."""
+        return _side(self.xerr, 0)
+
+    @property
+    def xerr_high(self):
+        """Errors to the right of the points; equal to ``xerr`` if they are symmetric."""
+        return _side(self.xerr, 1)
 
     def __len__(self):
         return self.x.size
@@ -84,8 +137,9 @@ class Graph1D:
     ):
         """Read the points from a text file in columns, as ROOT's ``TGraphErrors``.
 
-        The columns are read as ``x y``, ``x y ey`` or ``x y ex ey``,
-        depending on how many there are. Lines starting with ``comments``
+        The columns are read as ``x y``, ``x y ey``, ``x y ex ey`` or, as in
+        ``TGraphAsymmErrors``, ``x y exl exh eyl eyh``, depending on how many
+        there are. Lines starting with ``comments``
         and blank lines are ignored.
 
         Parameters
@@ -93,9 +147,9 @@ class Graph1D:
         path : str or Path
             The text file.
         columns : sequence of int, optional
-            The 2, 3 or 4 columns to use, counted from 0 and given in the
+            The 2, 3, 4 or 6 columns to use, counted from 0 and given in the
             order above; for example ``(0, 2, 3)`` for x, y and ey. By default
-            all columns, which must then be 2, 3 or 4.
+            all columns, which must then be 2, 3, 4 or 6.
         delimiter : str, optional
             The separator, for example ``","`` for a CSV file, or ``";"`` for
             one saved by Excel in Italian. By default any whitespace.
@@ -108,8 +162,11 @@ class Graph1D:
         """
         if columns is not None:
             columns = [int(c) for c in columns]
-            if not 2 <= len(columns) <= 4:
-                raise ValueError("columns must list 2, 3 or 4 columns: x y [ey] or x y ex ey.")
+            if len(columns) not in (2, 3, 4, 6):
+                raise ValueError(
+                    "columns must list 2, 3, 4 or 6 columns: x y [ey], x y ex ey "
+                    "or x y exl exh eyl eyh."
+                )
         if decimal not in (".", ","):
             raise ValueError('decimal must be "." or ",".')
         if decimal == "," and delimiter == ",":
@@ -133,17 +190,22 @@ class Graph1D:
         if data.shape[0] == 0:
             raise ValueError(f"{path} contains no points.")
         n = data.shape[1]
-        if not 2 <= n <= 4:
+        if n not in (2, 3, 4, 6):
             raise ValueError(
-                f"{path} has {n} columns: expected 2 (x y), 3 (x y ey) or 4 (x y ex ey). "
-                "Choose them with columns=."
+                f"{path} has {n} columns: expected 2 (x y), 3 (x y ey), 4 (x y ex ey) "
+                "or 6 (x y exl exh eyl eyh). Choose them with columns=."
             )
         x, y = data[:, 0], data[:, 1]
         if n == 2:
             return cls(x, y)
         if n == 3:
             return cls(x, y, yerr=data[:, 2])
-        return cls(x, y, xerr=data[:, 2], yerr=data[:, 3])
+        if n == 4:
+            return cls(x, y, xerr=data[:, 2], yerr=data[:, 3])
+        return cls(
+            x, y, xerr_low=data[:, 2], xerr_high=data[:, 3],
+            yerr_low=data[:, 4], yerr_high=data[:, 5],
+        )
 
     def _curve(self):
         """Points sorted by x, with the mean of y where x is repeated."""
@@ -180,6 +242,9 @@ class Graph1D:
         Without ``yerr`` all points have the same weight and their error is
         estimated from their scatter around the curve. The chi-square is then
         equal to the degrees of freedom and does not test the function.
+
+        With asymmetric errors each point uses, as in ROOT, the error on the
+        side of the curve: the upper one where the curve passes above it.
         """
         fit = GraphFit(self, function, xmin=xmin, xmax=xmax, p0=p0, method=method).run()
         drawn = fit.function.copy()
@@ -289,15 +354,27 @@ class GraphFit(_FunctionFit):
 
         used = (graph.x >= low) & (graph.x <= high)
         x, y = graph.x[used], graph.y[used]
-        yerr = None if graph.yerr is None else graph.yerr[used]
-        xerr = None if graph.xerr is None else graph.xerr[used]
+        # Asymmetric errors: (low, high); the fit starts from their mean
+        self._y_sides = self._x_sides = None
+        if graph.yerr is not None and graph.yerr.ndim == 2:
+            self._y_sides = (graph.yerr_low[used], graph.yerr_high[used])
+        if graph.xerr is not None and graph.xerr.ndim == 2:
+            self._x_sides = (graph.xerr_low[used], graph.xerr_high[used])
+        yerr = None if graph.yerr is None else graph.yerr_low[used]
+        xerr = None if graph.xerr is None else graph.xerr_low[used]
+        if self._y_sides is not None:
+            yerr = 0.5 * (self._y_sides[0] + self._y_sides[1])
+        if self._x_sides is not None:
+            xerr = 0.5 * (self._x_sides[0] + self._x_sides[1])
         if method not in {"auto", "chi2", "odr"}:
             raise ValueError("method must be 'auto', 'chi2' or 'odr'.")
         if method == "auto":
             method = "chi2" if xerr is None or not np.any(xerr > 0) else "odr"
         if method == "chi2":
-            xerr = None
-        elif xerr is None or not np.all(xerr > 0):
+            xerr = self._x_sides = None
+        elif xerr is None or not np.all(xerr > 0) or (
+            self._x_sides is not None and not np.all(np.minimum(*self._x_sides) > 0)
+        ):
             raise ValueError(
                 "A fit with errors on x needs a positive xerr for every point; "
                 "use method='chi2' to ignore them."
@@ -309,6 +386,10 @@ class GraphFit(_FunctionFit):
             )
         if yerr is not None and not np.all(yerr > 0):
             raise ValueError("The fit needs a positive yerr for every point.")
+        if self._y_sides is not None and not np.all(np.minimum(*self._y_sides) > 0):
+            raise ValueError(
+                "The fit needs positive asymmetric errors on y, below and above every point."
+            )
 
         n_free = function.n_parameters - len(function.fixed)
         if x.size <= n_free:
@@ -335,6 +416,53 @@ class GraphFit(_FunctionFit):
             method=method, absolute_sigma=yerr is not None,
             parameter_names=function.parameter_names, fixed=function.fixed,
         )
+
+    def run(self, **kwargs):
+        """Execute the fit, update ``function`` and return ``self``.
+
+        With asymmetric errors, each point uses the error on the side of the
+        curve, as in ROOT: the upper one where the curve passes above it. The
+        fit is repeated until these choices no longer change.
+        """
+        if self._y_sides is None and self._x_sides is None:
+            return super().run(**kwargs)
+        chosen = None
+        for _ in range(50):
+            super().run(**kwargs)
+            sides = self._sides()
+            if chosen is not None and all(
+                np.array_equal(a, b) for a, b in zip(sides, chosen) if a is not None
+            ):
+                return self
+            chosen = sides
+            above, left = sides
+            if above is not None:
+                self.yerr = np.where(above, self._y_sides[1], self._y_sides[0])
+            if left is not None:
+                self.xerr = np.where(left, self._x_sides[0], self._x_sides[1])
+        warnings.warn(
+            "With asymmetric errors the side of the curve kept changing for some "
+            "points; the result uses the last choice.",
+            RuntimeWarning, stacklevel=2,
+        )
+        return self
+
+    def _sides(self):
+        """Where the curve passes above each point, and where the error on x
+        towards the curve is the left one."""
+        curve = self._predict(self.parameters)
+        above = curve > self.y
+        left = None
+        if self._x_sides is not None:
+            step = 1e-2 * self.xerr
+            slope = (
+                np.asarray(self.model(self.x + step, *self.parameters), dtype=float)
+                - np.asarray(self.model(self.x - step, *self.parameters), dtype=float)
+            )
+            # The curve reaches the height of the point on the left when it
+            # passes above the point and rises, or below it and falls
+            left = above == (slope > 0)
+        return (above if self._y_sides is not None else None), left
 
     def _run_odr(self):
         # Start from the chi-square fit, which also respects the limits
@@ -375,6 +503,11 @@ class GraphFit(_FunctionFit):
             method = (
                 "least squares; errors estimated from the scatter of the points,\n"
                 "so the chi-square does not test the function"
+            )
+        if self._y_sides is not None or self._x_sides is not None:
+            method += (
+                "\nAsymmetric errors: for each point, the one on the side of the "
+                "curve, as in ROOT"
             )
         return (
             f"Fit of {self.function.name} from {self.range[0]:g} to "
