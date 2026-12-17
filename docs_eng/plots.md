@@ -49,6 +49,23 @@ c.cd()                                   # the first canvas is active again
 
 `active_canvas()` returns the active canvas, or `None`.
 
+### Seeing figures in the terminal
+
+In the Python terminal, Matplotlib opens the window of a figure only with `plt.show()` or `c.show()`. To see it at once, as in ROOT, turn on interactive mode:
+
+```python
+import physcanvas
+
+physcanvas.set_interactive(True)         # every Draw() and every Canvas open their window at once
+g.Draw()
+physcanvas.set_interactive(False)        # back to the behavior of Matplotlib
+```
+
+- **The prompt stays free**: you can keep typing commands with the window open, and the figure is updated.
+- **Figures already created** appear as soon as you call `set_interactive(True)`.
+- **The `with` block** closes the figure at the end: in the terminal, use the canvas without `with`.
+- **In scripts** leave it off: in interactive mode `plt.show()` does not wait, and the script ends by closing the windows. In Jupyter it is not needed.
+
 ## `Canvas`, explicitly
 
 With `c.draw(...)` you always see where each drawing goes, whatever the active canvas is: it is the safest way for elaborate plots.

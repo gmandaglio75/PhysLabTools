@@ -4,6 +4,7 @@ ROOT-inspired physics plotting on top of Matplotlib.
 
 - `Canvas` with ROOT-style draw options, split canvases, legends and palettes
 - an active canvas with `cd` and `Divide`, used by the `Draw` methods of `physanalysis`
+- `set_interactive()` to see each figure as soon as it is drawn, as in ROOT
 - histograms, stacks, graphs with errors, functions and efficiencies
 - confidence and systematic bands, likelihood scans and pull plots
 - export to HTML, SVG and other formats

@@ -1,5 +1,9 @@
 """physcanvas — ROOT-inspired plotting on top of Matplotlib.
 
+New in 0.5.0
+------------
+- :func:`set_interactive` shows each figure as soon as it is drawn, as in ROOT
+
 New in 0.4.0
 ------------
 - active canvas, as in ROOT: :func:`active_canvas`, :meth:`Canvas.cd`,
@@ -25,10 +29,10 @@ from importlib.metadata import PackageNotFoundError, version
 try:
     __version__ = version("physcanvas")
 except PackageNotFoundError:
-    __version__ = "0.4.0"
+    __version__ = "0.5.0"
 
 # --- 0.1.0 / 0.2.0 ---
-from .canvas import Canvas, active_canvas
+from .canvas import Canvas, active_canvas, set_interactive
 from .split import CanvasSplit
 from .confidence_band import ConfidenceBand
 from .function import Function
@@ -58,6 +62,7 @@ __all__ = [
     "Canvas",
     "CanvasSplit",
     "active_canvas",
+    "set_interactive",
 
     # Drawables — curves and points
     "ConfidenceBand",

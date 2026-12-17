@@ -82,6 +82,24 @@ def active_canvas():
     return getattr(plt.gcf(), "_active_canvas", None)
 
 
+def set_interactive(on: bool = True) -> None:
+    """Show each figure as soon as it is drawn, as in ROOT, or stop doing so.
+
+    With ``on=True`` every new canvas and every ``Draw()`` of physanalysis
+    opens its window at once, and the prompt stays free; figures already
+    created are shown too. With ``on=False`` Matplotlib goes back to showing
+    figures only at ``show()``. It is Matplotlib's interactive mode
+    (:func:`matplotlib.pyplot.ion`), which is off by default in a terminal.
+    In Jupyter it changes nothing: figures are shown at the end of the cell.
+    """
+    if on:
+        plt.ion()
+        if plt.get_fignums():
+            plt.show(block=False)
+    else:
+        plt.ioff()
+
+
 class Canvas:
     """ROOT-inspired plotting canvas wrapping a Matplotlib Axes.
 
@@ -561,4 +579,4 @@ def _exit_style(figure, context):
     context.__exit__(None, None, None)
 
 
-__all__ = ["Canvas", "active_canvas"]
+__all__ = ["Canvas", "active_canvas", "set_interactive"]
