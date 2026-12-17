@@ -22,6 +22,30 @@ Requires Python 3.9 or later, NumPy and Matplotlib. `physcanvas` works on its
 own; computing a `ParameterScan` from a fit also needs
 [`physanalysis`](../physanalysis/).
 
+## Updating
+
+Get the latest version of the repository (for example with `git pull`), then
+reinstall from the root of the repository:
+
+```bash
+pip install --upgrade ./physcanvas
+```
+
+Check the installed version with:
+
+```bash
+python -c "import importlib.metadata as m; print(m.version('physcanvas'))"
+```
+
+## Uninstalling
+
+```bash
+pip uninstall physcanvas
+```
+
+`physanalysis` keeps working without `physcanvas`, but its `Draw` methods
+need it.
+
 ## Example
 
 ```python
