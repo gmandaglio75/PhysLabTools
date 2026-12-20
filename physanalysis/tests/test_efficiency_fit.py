@@ -98,3 +98,9 @@ def test_fit_checks_its_arguments():
         good = efficiency(np.random.default_rng(6))
     with pytest.raises(ValueError, match="two bins"):
         good.Fit(sigmoid, 0, 0.3)
+
+
+def test_starting_values_outside_zero_and_one():
+    eff = efficiency(np.random.default_rng(7))
+    with pytest.raises(ValueError, match="between 0 and 1"):
+        eff.Fit(Function1D(logistic, 0, 5), p0=[1.2, 2, 0.3])

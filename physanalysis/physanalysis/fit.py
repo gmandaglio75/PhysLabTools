@@ -668,6 +668,9 @@ class Fit:
         self.parameters = self.covariance = self.statistics = self.result = None
         self.nll = None
 
+    # Raised when the likelihood cannot be computed at the starting values
+    _invalid_start = "The model must return positive expected counts at p0."
+
     def _free_parameters(self, fixed):
         """Mask of the free parameters, or ``None`` when all of them are free."""
         if isinstance(fixed, (int, np.integer, str)):
@@ -830,9 +833,7 @@ class Fit:
             raise ValueError("method='poisson' requires p0.")
         p0 = np.atleast_1d(np.asarray(self.p0, dtype=float))
         if not np.all(np.isfinite(self._deviance_residuals(p0))):
-            raise ValueError(
-                "The model must return positive expected counts at p0."
-            )
+            raise ValueError(self._invalid_start)
         lower, upper = (
             self._select(np.broadcast_to(np.asarray(b, dtype=float), p0.shape))
             for b in self.bounds

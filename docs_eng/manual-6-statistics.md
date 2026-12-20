@@ -88,6 +88,8 @@ The true values of the simulation are 0.95, 2 GeV and 0.3 GeV: the fit finds the
 - **Falling curves.** A negative width makes the curve fall, for example for an inefficiency at high energy; the starting estimate notices it by itself.
 - **Few events.** With few events per bin the errors are approximate; the result stays correct, but it is worth checking it with toy Monte Carlo, as in the last section.
 
+The [sixth notebook](https://github.com/gmandaglio75/PhysLabTools/blob/main/notebooks_eng/06_scintillator_efficiency.ipynb) goes the whole way on a plateau curve: why the chi-square fails, what happens with wrong starting values, how to read them from the plot, and the choice of the working voltage.
+
 ## Is there a signal?
 
 A small peak at 5 GeV over a flat background: is it real or a fluctuation? The **likelihood ratio test** compares the background-only model with the signal plus background one:

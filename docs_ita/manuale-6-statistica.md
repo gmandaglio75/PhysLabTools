@@ -88,6 +88,8 @@ I valori veri della simulazione sono 0,95, 2 GeV e 0,3 GeV: il fit li ritrova en
 - **Curve che scendono.** Una larghezza negativa fa scendere la curva, per esempio per un'inefficienza ad alta energia; la stima iniziale se ne accorge da sola.
 - **Pochi eventi.** Con pochi eventi per bin gli errori sono approssimati; il risultato resta corretto, ma conviene verificarlo con toy Monte Carlo, come nell'ultima sezione.
 
+Il [sesto notebook](../notebooks_ita/06_efficienza_scintillatore.ipynb) fa tutto il percorso su una curva di plateau: perché il chi quadro non va, che cosa succede con valori iniziali sbagliati, come leggerli dal grafico, e la scelta della tensione di lavoro.
+
 ## C'è un segnale?
 
 Un piccolo picco a 5 GeV su un fondo piatto: è reale o è una fluttuazione? Il **test del rapporto di verosimiglianza** confronta il modello solo fondo con quello segnale più fondo:

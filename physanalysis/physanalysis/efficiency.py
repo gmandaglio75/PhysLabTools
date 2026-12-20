@@ -261,6 +261,12 @@ class EfficiencyFit(_FunctionFit):
             fixed=function.fixed,
         )
 
+    _invalid_start = (
+        "The function must give an efficiency between 0 and 1 at the starting "
+        "values p0, in every bin, and not rule out what was seen: 0 where events "
+        "passed, 1 where some did not."
+    )
+
     def run(self, **kwargs):
         """Execute the fit, update ``function`` and return ``self``.
 

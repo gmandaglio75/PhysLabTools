@@ -7,7 +7,7 @@ independent packages, each of which can be installed and used on its own:
 
 | Package | Version | Description |
 |---|---|---|
-| [`physanalysis`](physanalysis/) | 0.12.0 | Physics analysis toolkit: histograms, fits, random generation, kinematics |
+| [`physanalysis`](physanalysis/) | 0.12.1 | Physics analysis toolkit: histograms, fits, random generation, kinematics |
 | [`physcanvas`](physcanvas/) | 0.6.1 | ROOT-inspired physics plotting on top of Matplotlib |
 
 Some `physcanvas` features, such as computing a `ParameterScan` from a fit, use
@@ -62,6 +62,9 @@ Teaching notebooks, in English ([`notebooks_eng`](notebooks_eng/)) and Italian
 - The gamma spectrum ([English](notebooks_eng/05_gamma_spectrum.ipynb),
   [Italian](notebooks_ita/05_spettro_gamma.ipynb)): peak search, fits of several
   peaks, energy calibration, an unknown source and the resolution of a NaI detector.
+- The plateau curve of a scintillator ([English](notebooks_eng/06_scintillator_efficiency.ipynb),
+  [Italian](notebooks_ita/06_efficienza_scintillatore.ipynb)): fitting an efficiency
+  with the binomial likelihood, starting values, local minima, the working voltage.
 
 ## Tests
 
