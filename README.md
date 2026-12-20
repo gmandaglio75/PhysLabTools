@@ -33,6 +33,10 @@ and in this repository, in [English](docs_eng/README.md) and [Italian](docs_ita/
 functions, fits, statistics, kinematics, files, plots, a guide for ROOT users
 and notes for contributors. All its examples are run by the automatic tests.
 
+Beginners can start from the step-by-step manual, in [English](docs_eng/manual-1-first-steps.md)
+and [Italian](docs_ita/manuale-1-primi-passi.md): eight chapters, from the first
+histogram to limits and kinematics, with the figures drawn by their examples.
+
 ## Tutorials
 
 Teaching notebooks, in English ([`notebooks_eng`](notebooks_eng/)) and Italian

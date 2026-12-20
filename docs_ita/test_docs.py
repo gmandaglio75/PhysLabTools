@@ -34,7 +34,16 @@ TRANSLATIONS = {
     "da-root.md": "from-root.md",
     "bignami.md": "cheatsheet.md",
     "sviluppo.md": "development.md",
+    "manuale-1-primi-passi.md": "manual-1-first-steps.md",
+    "manuale-2-grafici.md": "manual-2-plots.md",
+    "manuale-3-misure.md": "manual-3-measurements.md",
+    "manuale-4-funzioni.md": "manual-4-functions.md",
+    "manuale-5-fit-istogrammi.md": "manual-5-histogram-fits.md",
+    "manuale-6-statistica.md": "manual-6-statistics.md",
+    "manuale-7-cinematica.md": "manual-7-kinematics.md",
+    "manuale-8-file.md": "manual-8-files.md",
 }
+NEED_ROOT = {"file.md", "files.md", "manuale-8-file.md", "manual-8-files.md"}
 NOTEBOOKS = {
     "01_vita_media_muone.ipynb": "01_muon_lifetime.ipynb",
     "02_segnale_su_fondo.ipynb": "02_signal_and_background.ipynb",
@@ -60,7 +69,7 @@ def structure(page):
 @pytest.mark.filterwarnings("ignore:.*non-interactive.*")
 @pytest.mark.parametrize("page", PAGES, ids=page_id)
 def test_examples_run(page, tmp_path, monkeypatch):
-    if page.name in ("file.md", "files.md"):
+    if page.name in NEED_ROOT:
         pytest.importorskip("uproot")
     monkeypatch.chdir(tmp_path)
     text = page.read_text(encoding="utf-8")

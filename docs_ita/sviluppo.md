@@ -56,6 +56,16 @@ Una funzionalità vale la pena se serve in un corso o in una tesi e se si può v
 
 Ogni pagina è indipendente: il primo blocco deve importare ciò che serve. Per testo da non eseguire usa `bash` o `text`.
 
+### Il manuale
+
+Le figure del manuale (`manuale-*.md`, in `img/`) e i risultati stampati nei suoi blocchi `text` sono generati dagli esempi. Dopo aver cambiato un esempio, o il codice che usa, rigenerali con:
+
+```bash
+python docs_ita/make_manual.py
+```
+
+Lo script esegue i blocchi di ogni pagina in ordine. Un blocco `text` subito dopo un blocco `python` viene sostituito da ciò che quest'ultimo stampa; un'immagine subito dopo, con il percorso `img/nome.png`, è la figura che disegna. Le immagini che nessuna pagina usa più vengono cancellate.
+
 ## Sito
 
 Il sito è in inglese: nasce da `docs_eng/` con MkDocs e si aggiorna a ogni caricamento su `main`. Per vederlo sul tuo computer:

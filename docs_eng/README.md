@@ -7,6 +7,21 @@ PhysLabTools contains two Python packages for physics, which can be installed se
 
 ROOT does not need to be installed.
 
+## Step-by-step manual
+
+For beginners: eight chapters to read in order, with examples to try and the figures they draw.
+
+| Chapter | What you learn |
+|---|---|
+| [1. First steps](manual-1-first-steps.md) | filling a histogram, drawing it, fitting it |
+| [2. Plots](manual-2-plots.md) | canvases, legends, grids, reference lines, styles, several pads |
+| [3. Measurements with errors](manual-3-measurements.md) | the pendulum: points from a file, linearisation, fits with errors on x and y, pulls |
+| [4. Functions and simulations](manual-4-functions.md) | functions with parameters, sums, simulated data |
+| [5. Histogram fits](manual-5-histogram-fits.md) | signal over background, signal events, Poisson versus chi-square |
+| [6. Statistics](manual-6-statistics.md) | efficiencies, significance, limits, likelihood profiles, toy Monte Carlo |
+| [7. Kinematics](manual-7-kinematics.md) | four-vectors, boosts, decays, Dalitz plots |
+| [8. Saving and resuming your work](manual-8-files.md) | NPZ and ROOT files, Excel CSV files, exporting figures |
+
 ## Pages
 
 | Page | Contents |

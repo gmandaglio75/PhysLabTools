@@ -56,6 +56,16 @@ A feature is worthwhile if it is useful in a course or a thesis and if it can be
 
 Each page is independent: its first block must import what it needs. For text that must not be run, use `bash` or `text`.
 
+### The manual
+
+The figures of the manual (`manual-*.md`, in `img/`) and the printed results in its `text` blocks are generated from its examples. After changing an example, or the code it uses, regenerate them with:
+
+```bash
+python docs_ita/make_manual.py
+```
+
+The script runs the blocks of each page in order. A `text` block right after a `python` block is replaced with what the latter prints; an image right after it, with the path `img/name.png`, is the figure it draws. Images that no page uses any more are deleted.
+
 ## Website
 
 The website is built from `docs_eng/` with MkDocs, and updated at every push to `main`. To see it on your computer:

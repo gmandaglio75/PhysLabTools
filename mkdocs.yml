@@ -47,6 +47,15 @@ validation:
 
 nav:
   - Home: README.md
+  - Manual:
+      - 1. First steps: manual-1-first-steps.md
+      - 2. Plots: manual-2-plots.md
+      - 3. Measurements with errors: manual-3-measurements.md
+      - 4. Functions and simulations: manual-4-functions.md
+      - 5. Histogram fits: manual-5-histogram-fits.md
+      - 6. Statistics: manual-6-statistics.md
+      - 7. Kinematics: manual-7-kinematics.md
+      - 8. Saving and resuming: manual-8-files.md
   - Histograms: histograms.md
   - Measured points: graphs.md
   - Functions and random numbers: functions.md
