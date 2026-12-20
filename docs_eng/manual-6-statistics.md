@@ -53,6 +53,41 @@ with Canvas() as c:
 
 `eff.values`, `eff.lower` and `eff.upper` contain the values and the ends of the intervals; the option `"B"` adds the line at 1. The default method is Wilson's; for single counts there is `binomial_interval`.
 
+### Fitting the turn-on curve
+
+A curve like this is described by a sigmoid: a plateau, the threshold where it reaches half of it, and the width of the step. Fitting it as a graph does not work: in the bins with efficiency 0 or 1 one error is zero, and the chi-square cannot deal with it. `eff.Fit` uses instead the **binomial likelihood**, as `TEfficiency::Fit` in ROOT: each bin counts as "k particles seen out of n", and empty or full bins count like the others.
+
+```python
+from physanalysis import sigmoid
+from physcanvas import Function
+
+fit = eff.Fit(sigmoid)
+for name, value, error in zip(fit.parameter_names, fit.parameters, fit.errors):
+    print(f"{name:9s} = {value:.3f} ± {error:.3f}")
+
+with Canvas() as c:
+    c.draw(EffPlot(eff, label="measured efficiency").color("black"), option="PB")
+    c.draw(Function(fit.function, 0, 5, label="sigmoid fit").color("tab:blue"))
+    c.x_title("Energy [GeV]")
+    c.y_title("Efficiency")
+    c.legend()
+```
+
+```text
+Plateau   = 0.946 ± 0.013
+Threshold = 1.953 ± 0.050
+Width     = 0.290 ± 0.032
+```
+
+![Fit of the turn-on curve](img/manual-6-efficiency-fit.png)
+
+The true values of the simulation are 0.95, 2 GeV and 0.3 GeV: the fit finds them within the errors.
+
+- **Starting values and limits.** They are the typical difficulty of these fits. `sigmoid` estimates its starting values (the plateau from the high bins, the threshold where half is reached) and keeps the plateau between 0 and 1. They can still be given with `p0`, or with `SetParLimits` on a `sigmoid(0, 5)`.
+- **Plateau at 100%.** If the plateau reaches 1, the fit fixes it there, says so with a warning and lists it in `fit.at_limit`; the errors of the other parameters are computed with the plateau fixed.
+- **Falling curves.** A negative width makes the curve fall, for example for an inefficiency at high energy; the starting estimate notices it by itself.
+- **Few events.** With few events per bin the errors are approximate; the result stays correct, but it is worth checking it with toy Monte Carlo, as in the last section.
+
 ## Is there a signal?
 
 A small peak at 5 GeV over a flat background: is it real or a fluctuation? The **likelihood ratio test** compares the background-only model with the signal plus background one:

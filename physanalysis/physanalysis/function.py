@@ -551,6 +551,45 @@ crystal_ball = FunctionType(
 )
 
 
+def _sigmoid(x, Plateau, Threshold, Width):
+    with np.errstate(over="ignore"):
+        return Plateau / (1.0 + np.exp(-(np.asarray(x, dtype=float) - Threshold) / Width))
+
+
+def _crossing(x, y, level):
+    """First x where y reaches ``level``, interpolated between two points."""
+    above = np.nonzero(y >= level)[0]
+    if above.size == 0:
+        return None
+    i = above[0]
+    if i == 0:
+        return x[0]
+    return x[i - 1] + (level - y[i - 1]) * (x[i] - x[i - 1]) / (y[i] - y[i - 1])
+
+
+def _guess_sigmoid(x, y, widths):
+    x, y = np.asarray(x, dtype=float), np.asarray(y, dtype=float)
+    finite = np.isfinite(y)
+    x, y = x[finite], y[finite]
+    if x.size < 3:
+        raise ValueError("At least 3 points are needed to estimate the starting "
+                         "values of sigmoid: supply p0.")
+    third = max(1, x.size // 3)
+    rising = np.mean(y[-third:]) >= np.mean(y[:third])
+    plateau = float(np.percentile(y, 90)) or 1.0
+    # Look at the curve as rising: a falling one is its mirror image
+    xs, ys = (x, y) if rising else (x[::-1], y[::-1])
+    half = _crossing(xs, ys, 0.5 * plateau)
+    quarter = _crossing(xs, ys, 0.25 * plateau)
+    three_quarters = _crossing(xs, ys, 0.75 * plateau)
+    span = x.max() - x.min()
+    threshold = half if half is not None else x.mean()
+    width = span / 20
+    if quarter is not None and three_quarters is not None and three_quarters != quarter:
+        width = abs(three_quarters - quarter) / (2 * np.log(3.0))   # logistic: 25% to 75%
+    return plateau, threshold, width if rising else -width
+
+
 def pol(degree):
     """Polynomial ``p0 + p1 * x + ...`` of the given degree, as in ROOT."""
     if isinstance(degree, bool) or not isinstance(degree, (int, np.integer)) or degree < 0:
@@ -564,7 +603,16 @@ def pol(degree):
 
 pol0, pol1, pol2, pol3 = pol(0), pol(1), pol(2), pol(3)
 
+sigmoid = FunctionType(
+    "sigmoid", _sigmoid, ["Plateau", "Threshold", "Width"],
+    guess=_guess_sigmoid, limits={"Plateau": _POSITIVE},
+    doc="Logistic step: ``Plateau / (1 + exp(-(x - Threshold) / Width))``, which "
+        "goes from 0 to ``Plateau``, half way at ``Threshold``, from 25% to 75% "
+        "over 2.2 ``Width``; a negative ``Width`` makes it fall. For "
+        "efficiencies, as a turn-on curve.",
+)
+
 __all__ = [
     "Function1D", "FunctionType", "gaus", "expo", "pol", "pol0", "pol1", "pol2",
-    "pol3", "breit_wigner", "crystal_ball",
+    "pol3", "breit_wigner", "crystal_ball", "sigmoid",
 ]

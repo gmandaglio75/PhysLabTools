@@ -139,3 +139,14 @@ eff.errors_lo, eff.errors_hi                             # distances from the va
 - Other properties: `passed`, `total`, `edges`, `centers`, `widths`, `n_bins`.
 - Plain arrays of counts are also accepted; in that case `edges` and `centers` are not available.
 - Bins without events are NaN.
+
+### Fitting an efficiency
+
+```python
+from physanalysis import pol0
+
+fit = eff.Fit(pol0)                      # constant efficiency; sigmoid for a threshold
+fit.parameters, fit.errors, fit.at_limit
+```
+
+It uses the binomial likelihood, as `TEfficiency::Fit` in ROOT: the errors of the points are not needed, and bins with efficiency 0 or 1 count like the others. The function gives the efficiency and is averaged over each bin; it can be a ready-made function, a `Function1D` or a Python function with `p0`. For a turn-on curve there is `sigmoid`, which estimates its starting values. With `sigmoid` the plateau stays between 0 and 1; a parameter that stops on one of its limits is fixed there, with a warning, and listed in `at_limit`. The result is an `EfficiencyFit`, with everything `Fit` has plus `function`, `efficiency` and `range`. It needs an efficiency made from two histograms. [Chapter 6 of the manual](manual-6-statistics.md) shows an example.

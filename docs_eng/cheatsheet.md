@@ -62,8 +62,18 @@ HistogramOperations(hist1, hist2)
     attributes: hist1, hist2
 
 Efficiency(passed, total, *, confidence_level=0.682689492, method='wilson')
+    .Fit(function, xmin=None, xmax=None, *, p0=None)
     properties: centers, widths, n_bins, passed, total
     attributes: edges, confidence_level, method, lower, upper, errors_lo, errors_hi, values
+
+EfficiencyFit(efficiency, function, *, xmin=None, xmax=None, p0=None)
+    .run(**kwargs)
+    .confidence_band(*args, **kwargs)
+    .report()
+    properties: errors, correlation, chi2, ndf, reduced_chi2, p_value, residuals, pulls
+    attributes: model, x, y, yerr, xerr, p0, bounds, method, absolute_sigma, parameter_names,
+        parameters, covariance, statistics, result, nll, function, efficiency, range,
+        at_limit
 
 poisson_interval(n, confidence_level=0.682689492)
 binomial_interval(passed, total, confidence_level=0.682689492, method='wilson')
@@ -127,6 +137,7 @@ pol2(xmin, xmax, parameters=None)
 pol3(xmin, xmax, parameters=None)
 breit_wigner(xmin, xmax, parameters=None)
 crystal_ball(xmin, xmax, parameters=None)
+sigmoid(xmin, xmax, parameters=None)
 
 GetRandom(pdf, xmin, xmax, n_grid=10001, rng=None)
     .sample(size=1)

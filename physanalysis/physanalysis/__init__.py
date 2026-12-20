@@ -1,5 +1,10 @@
 """physanalysis — Physics analysis toolkit built on NumPy and SciPy.
 
+New in 0.12.0
+-------------
+- ``Efficiency.Fit``          — fit with the binomial likelihood, as ``TEfficiency::Fit``
+- ``sigmoid``                 — turn-on curve with automatic starting values
+
 Fixed in 0.11.1
 ---------------
 - Parameter errors of Poisson and unbinned fits with strongly correlated
@@ -59,7 +64,7 @@ from importlib.metadata import PackageNotFoundError, version
 try:
     __version__ = version("physanalysis")
 except PackageNotFoundError:
-    __version__ = "0.11.1"
+    __version__ = "0.12.0"
 
 # --- Core (unchanged from 0.3.0) ---
 from .random import GetRandom, GetRandom2D
@@ -67,7 +72,7 @@ from .histogram import HistogramOperations, Histogram1D
 from .histogram2d import Histogram2D
 from .fit import FitStatistics, Fit, UnbinnedFit
 from .model import CompositeModel, ScaledModel
-from .efficiency import Efficiency
+from .efficiency import Efficiency, EfficiencyFit
 from .phase_space import GenPhaseSpace
 from .statistics import poisson_interval, binomial_interval
 from .vectors import (
@@ -96,7 +101,7 @@ from .systematics import SystematicBand, SystematicVariation, MorphedTemplate
 # --- New in 0.5.0 ---
 from .function import (
     Function1D, FunctionType, gaus, expo, pol, pol0, pol1, pol2, pol3,
-    breit_wigner, crystal_ball,
+    breit_wigner, crystal_ball, sigmoid,
 )
 from .histogram_fit import HistogramFit
 
@@ -120,7 +125,7 @@ __all__ = [
     # Models
     "CompositeModel", "ScaledModel",
     # Efficiency
-    "Efficiency",
+    "Efficiency", "EfficiencyFit",
     # Phase space
     "GenPhaseSpace",
     # Statistics
@@ -142,7 +147,7 @@ __all__ = [
     "SystematicBand", "SystematicVariation", "MorphedTemplate",
     # --- 0.5.0 ---
     "Function1D", "FunctionType", "HistogramFit", "gaus", "expo", "pol",
-    "pol0", "pol1", "pol2", "pol3", "breit_wigner", "crystal_ball",
+    "pol0", "pol1", "pol2", "pol3", "breit_wigner", "crystal_ball", "sigmoid",
     # --- 0.6.0 ---
     "Graph1D", "GraphFit",
     # --- 0.8.0 ---

@@ -58,6 +58,7 @@ Cambiare i parametri cancella errori e covarianza, che non sarebbero più validi
 | `pol(n)` | polinomio di grado n | `p0` … `pn` |
 | `breit_wigner` | Constant / (1 + ((x − Mean)/(Gamma/2))²) | `Constant`, `Mean`, `Gamma` |
 | `crystal_ball` | gaussiana con coda a potenza a sinistra | `Constant`, `Mean`, `Sigma`, `Alpha`, `N` |
+| `sigmoid` | gradino da 0 a `Plateau`, a metà in `Threshold`; scende se `Width` è negativa | `Plateau`, `Threshold`, `Width` |
 
 - Sono di tipo `FunctionType`: `gaus(0, 10)` crea una `Function1D`, mentre `h.Fit(gaus)` ne crea una nuova a ogni fit.
 - `Constant` è l'**altezza** del picco, non l'area.

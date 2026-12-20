@@ -45,12 +45,12 @@ TEXT = {
 SECTIONS = {
     physanalysis: [
         ("Istogrammi", "Histograms", [
-            "Histogram1D", "Histogram2D", "HistogramOperations", "Efficiency",
+            "Histogram1D", "Histogram2D", "HistogramOperations", "Efficiency", "EfficiencyFit",
             "poisson_interval", "binomial_interval"]),
         ("Punti sperimentali", "Measured points", ["Graph1D", "GraphFit"]),
         ("Funzioni e numeri casuali", "Functions and random numbers", [
             "Function1D", "FunctionType", "gaus", "expo", "pol", "pol0", "pol1",
-            "pol2", "pol3", "breit_wigner", "crystal_ball", "GetRandom", "GetRandom2D"]),
+            "pol2", "pol3", "breit_wigner", "crystal_ball", "sigmoid", "GetRandom", "GetRandom2D"]),
         ("Fit", "Fits", [
             "HistogramFit", "Fit", "UnbinnedFit", "FitStatistics",
             "CompositeModel", "ScaledModel"]),

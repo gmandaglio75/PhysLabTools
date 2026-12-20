@@ -53,6 +53,41 @@ with Canvas() as c:
 
 `eff.values`, `eff.lower` ed `eff.upper` contengono i valori e gli estremi degli intervalli; l'opzione `"B"` aggiunge la linea a 1. Il metodo predefinito è quello di Wilson; per i conteggi singoli c'è `binomial_interval`.
 
+### Il fit della curva di accensione
+
+Una curva così si descrive con una sigmoide: un plateau, la soglia in cui si arriva a metà e la larghezza del passaggio. Fittarla come un grafico non funziona: nei bin con efficienza 0 o 1 un errore è nullo, e il chi quadro non sa che farsene. `eff.Fit` usa invece la **verosimiglianza binomiale**, come `TEfficiency::Fit` in ROOT: ogni bin conta come "k particelle viste su n", e i bin vuoti o pieni valgono come gli altri.
+
+```python
+from physanalysis import sigmoid
+from physcanvas import Function
+
+fit = eff.Fit(sigmoid)
+for nome, valore, errore in zip(fit.parameter_names, fit.parameters, fit.errors):
+    print(f"{nome:9s} = {valore:.3f} ± {errore:.3f}")
+
+with Canvas() as c:
+    c.draw(EffPlot(eff, label="efficienza misurata").color("black"), option="PB")
+    c.draw(Function(fit.function, 0, 5, label="fit con la sigmoide").color("tab:blue"))
+    c.x_title("Energia [GeV]")
+    c.y_title("Efficienza")
+    c.legend()
+```
+
+```text
+Plateau   = 0.946 ± 0.013
+Threshold = 1.953 ± 0.050
+Width     = 0.290 ± 0.032
+```
+
+![Fit della curva di accensione](img/manual-6-efficiency-fit.png)
+
+I valori veri della simulazione sono 0,95, 2 GeV e 0,3 GeV: il fit li ritrova entro gli errori.
+
+- **Valori iniziali e limiti.** Sono la difficoltà tipica di questi fit. `sigmoid` stima da sola i valori iniziali (il plateau dai bin alti, la soglia dove si passa la metà) e tiene il plateau tra 0 e 1. Si possono comunque dare con `p0`, o con `SetParLimits` su una `sigmoid(0, 5)`.
+- **Plateau al 100%.** Se il plateau arriva a 1, il fit lo fissa lì, lo segnala con un avviso e lo elenca in `fit.at_limit`; gli errori degli altri parametri sono calcolati con il plateau fisso.
+- **Curve che scendono.** Una larghezza negativa fa scendere la curva, per esempio per un'inefficienza ad alta energia; la stima iniziale se ne accorge da sola.
+- **Pochi eventi.** Con pochi eventi per bin gli errori sono approssimati; il risultato resta corretto, ma conviene verificarlo con toy Monte Carlo, come nell'ultima sezione.
+
 ## C'è un segnale?
 
 Un piccolo picco a 5 GeV su un fondo piatto: è reale o è una fluttuazione? Il **test del rapporto di verosimiglianza** confronta il modello solo fondo con quello segnale più fondo:

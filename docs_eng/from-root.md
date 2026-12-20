@@ -26,6 +26,7 @@
 | `"gaus(0)+pol1(3)"` | `gaus + pol1` |
 | `TH2D`, `ProjectionX()` | `Histogram2D`, `project_x()` |
 | `TEfficiency` | `Efficiency` |
+| `TEfficiency::Fit` | `eff.Fit(sigmoid)`, with automatic starting values |
 | `TGraph`, `TGraphErrors`, `TGraphAsymmErrors` | `Graph1D`, with `yerr_low=`, `yerr_high=` for asymmetric errors, from a file `Graph1D.from_file`; only for drawing, `Graph` and `GraphErrors` in `physcanvas` |
 | `g.Fit("pol1")`, `g.Eval(x)`, `g.Draw("AP")` | `g.Fit(pol1)`, the others are the same |
 | `TCanvas c("c", "title")`, `c.cd()`, `c.Divide(2, 1)`, `c.cd(2)` | `c = Canvas("title")`, the others are the same |

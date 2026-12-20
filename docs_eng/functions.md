@@ -58,6 +58,7 @@ Changing the parameters removes errors and covariance, which would no longer be 
 | `pol(n)` | polynomial of degree n | `p0` … `pn` |
 | `breit_wigner` | Constant / (1 + ((x − Mean)/(Gamma/2))²) | `Constant`, `Mean`, `Gamma` |
 | `crystal_ball` | Gaussian with a power-law tail on the left | `Constant`, `Mean`, `Sigma`, `Alpha`, `N` |
+| `sigmoid` | step from 0 to `Plateau`, half way at `Threshold`; falls if `Width` is negative | `Plateau`, `Threshold`, `Width` |
 
 - They are of type `FunctionType`: `gaus(0, 10)` creates a `Function1D`, while `h.Fit(gaus)` creates a new one for each fit.
 - `Constant` is the **height** of the peak, not its area.

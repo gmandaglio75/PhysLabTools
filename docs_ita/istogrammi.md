@@ -139,3 +139,14 @@ eff.errors_lo, eff.errors_hi                             # distanze dal valore
 - Altre proprietà: `passed`, `total`, `edges`, `centers`, `widths`, `n_bins`.
 - Accetta anche semplici array di conteggi; in quel caso `edges` e `centers` non sono disponibili.
 - I bin senza eventi valgono NaN.
+
+### Il fit di un'efficienza
+
+```python
+from physanalysis import pol0
+
+fit = eff.Fit(pol0)                      # efficienza costante; sigmoid per una soglia
+fit.parameters, fit.errors, fit.at_limit
+```
+
+Usa la verosimiglianza binomiale, come `TEfficiency::Fit` in ROOT: non servono gli errori dei punti, e i bin con efficienza 0 o 1 valgono come gli altri. La funzione dà l'efficienza ed è mediata su ogni bin; può essere una funzione pronta, una `Function1D` o una funzione Python con `p0`. Per una curva di accensione c'è `sigmoid`, che stima da sola i valori iniziali. Con `sigmoid` il plateau resta tra 0 e 1; un parametro che si ferma su un suo limite viene fissato lì, con un avviso, ed elencato in `at_limit`. Il risultato è un `EfficiencyFit`, con tutto ciò che ha `Fit` più `function`, `efficiency` e `range`. Serve un'efficienza fatta da due istogrammi. Il [capitolo 6 del manuale](manuale-6-statistica.md) ne mostra un esempio.

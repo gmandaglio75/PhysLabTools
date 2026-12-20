@@ -21,8 +21,12 @@ be passed directly to ``physcanvas.EffPlot`` (new in physcanvas 0.2.0).
 """
 from __future__ import annotations
 
+import warnings
+
 import numpy as np
 
+from .function import _integrate_bins
+from .histogram_fit import _as_function, _check_p0, _FunctionFit
 from .statistics import binomial_interval
 
 
@@ -131,6 +135,35 @@ class Efficiency:
         return self._total.copy()
 
     # ------------------------------------------------------------------
+    # Fit, as TEfficiency::Fit in ROOT
+    # ------------------------------------------------------------------
+
+    def Fit(self, function, xmin=None, xmax=None, *, p0=None):
+        """Fit a function to the efficiency with the binomial likelihood.
+
+        Each bin counts as ``passed`` successes out of ``total`` trials, as
+        in ``TEfficiency::Fit`` of ROOT: bins with no or all events passing
+        are used as they are, and the errors of the points are not needed.
+        The function gives the efficiency and is averaged over each bin.
+
+        Parameters
+        ----------
+        function : FunctionType, Function1D or callable
+            For example ``sigmoid``, which estimates its starting values; with
+            it the plateau is kept between 0 and 1. A callable needs ``p0``.
+        xmin, xmax : float, optional
+            Use only the bins with their center in this range.
+        p0 : sequence, optional
+            Starting values.
+
+        Returns
+        -------
+        EfficiencyFit
+            With ``parameters``, ``errors``, ``report()`` and ``function``.
+        """
+        return EfficiencyFit(self, function, xmin=xmin, xmax=xmax, p0=p0).run()
+
+    # ------------------------------------------------------------------
     # Static helpers
     # ------------------------------------------------------------------
 
@@ -180,4 +213,132 @@ class Efficiency:
         )
 
 
-__all__ = ["Efficiency"]
+
+
+
+class EfficiencyFit(_FunctionFit):
+    """Fit of a function to an :class:`Efficiency` with the binomial likelihood.
+
+    Made by :meth:`Efficiency.Fit`. Its ``y`` are the measured efficiencies,
+    its ``chi2`` is Pearson's, with the binomial variance of the fitted
+    efficiency, and its ``function`` is the fitted curve.
+    """
+
+    def __init__(self, efficiency, function, *, xmin=None, xmax=None, p0=None):
+        edges = efficiency.edges
+        if edges is None:
+            raise ValueError("The fit needs the bins: make the Efficiency from two "
+                             "histograms.")
+        centers = 0.5 * (edges[:-1] + edges[1:])
+        low = edges[0] if xmin is None else float(xmin)
+        high = edges[-1] if xmax is None else float(xmax)
+        if not high > low:
+            raise ValueError("Require xmin < xmax.")
+        self.function = function = _as_function(function, low, high, p0)
+        if function.name == "sigmoid" and "Plateau" not in function.fixed:
+            lower, upper = function.bounds
+            index = function.parameter_names.index("Plateau")
+            function.SetParLimits("Plateau", max(lower[index], 0.0), min(upper[index], 1.0))
+
+        passed, total = efficiency.passed, efficiency.total
+        used = (centers >= low) & (centers <= high) & (total > 0)
+        if np.sum(used) < 2:
+            raise ValueError("At least two bins with events are needed in the range.")
+        values = passed[used] / total[used]
+        if p0 is None:
+            p0 = function._starting_values(centers[used], values, np.diff(edges)[used])
+        else:
+            p0 = _check_p0(function, p0)
+
+        self.efficiency = efficiency
+        self.range = (float(low), float(high))
+        self.at_limit = []
+        self._passed, self._total = passed[used], total[used]
+        self._lower_edges, self._upper_edges = edges[:-1][used], edges[1:][used]
+        super().__init__(
+            function, centers[used], values, p0=p0, bounds=function.bounds,
+            method="poisson", parameter_names=function.parameter_names,
+            fixed=function.fixed,
+        )
+
+    def run(self, **kwargs):
+        """Execute the fit, update ``function`` and return ``self``.
+
+        A parameter that ends on one of its limits, such as a plateau at 1,
+        is then fixed there, and the errors of the others are computed; its
+        name is listed in ``at_limit``.
+        """
+        with warnings.catch_warnings(record=True) as caught:
+            warnings.simplefilter("always")
+            super().run(**kwargs)
+        if self.covariance is None:
+            lower, upper = self.function.bounds
+            values = self.parameters
+            tolerance = 1e-6 * np.maximum(np.abs(values), 1.0)
+            limit = ((np.abs(values - lower) < tolerance) | (np.abs(values - upper) < tolerance)) \
+                & (lower < upper)
+            if np.any(limit) and not np.all(limit | (lower == upper)):
+                original = self.function
+                function = original.copy()
+                names = [n for n, at in zip(function.parameter_names, limit) if at]
+                for name in names:
+                    function.FixParameter(name, values[function.parameter_names.index(name)])
+                refit = EfficiencyFit(self.efficiency, function, xmin=self.range[0],
+                                      xmax=self.range[1], p0=values)
+                with warnings.catch_warnings(record=True) as caught:
+                    warnings.simplefilter("always")
+                    refit.run(**kwargs)
+                self.__dict__.update(refit.__dict__)
+                self.at_limit = names
+                original.SetParameters(*self.parameters)
+                original.covariance = None if self.covariance is None else self.covariance.copy()
+                self.function = original
+                warnings.warn(
+                    f"{', '.join(names)} reached the limit of the parameter and was "
+                    "fixed there: it has no error, and the errors of the others are "
+                    "computed with it fixed.", RuntimeWarning, stacklevel=3)
+        for warning in caught:
+            warnings.warn_explicit(warning.message, warning.category, warning.filename,
+                                   warning.lineno)
+        return self
+
+    def _predict(self, params):
+        integrals = _integrate_bins(
+            lambda x: self.function(x, *params), self._lower_edges, self._upper_edges
+        )
+        return integrals / (self._upper_edges - self._lower_edges)
+
+    def _statistics_model(self):
+        def model(x, *params):
+            # Bin averages for the data, values of the curve everywhere else
+            return self._predict(params) if x is self.x else self.function(x, *params)
+        return model
+
+    def _deviance_residuals(self, params):
+        """Signed square roots of the binomial deviance of each bin.
+
+        NaN where the efficiency leaves [0, 1] or rules out what was seen.
+        """
+        k, n = self._passed, self._total
+        p = self._predict(params)
+        with np.errstate(all="ignore"):
+            seen = np.where(k > 0, k * np.log(k / (n * p)), 0.0)
+            missed = np.where(n > k, (n - k) * np.log((n - k) / (n * (1.0 - p))), 0.0)
+            deviance = 2.0 * (seen + missed)
+            valid = (p >= 0) & (p <= 1) & np.isfinite(deviance)
+        return np.where(valid, np.sign(k - n * p) * np.sqrt(np.maximum(deviance, 0.0)),
+                        np.nan)
+
+    def _data_errors(self):
+        p = np.clip(self._predict(self.parameters), 0.0, 1.0)
+        return np.sqrt(np.maximum(p * (1.0 - p) / self._total, 1e-12))
+
+    def _report_header(self):
+        return (
+            f"Fit of {self.function.name} to an efficiency from {self.range[0]:g} to "
+            f"{self.range[1]:g} ({self.x.size} bins)\n"
+            f"Method: binomial likelihood (min -ln L = {self.nll:.6g})"
+        )
+
+
+__all__ = ["Efficiency", "EfficiencyFit"]
