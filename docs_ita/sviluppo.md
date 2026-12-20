@@ -66,6 +66,18 @@ python docs_ita/make_manual.py
 
 Lo script esegue i blocchi di ogni pagina in ordine. Un blocco `text` subito dopo un blocco `python` viene sostituito da ciò che quest'ultimo stampa; un'immagine subito dopo, con il percorso `img/nome.png`, è la figura che disegna. Le immagini che nessuna pagina usa più vengono cancellate.
 
+### Il PDF
+
+Per leggere la documentazione senza connessione, `make_pdf.py` la raccoglie in un PDF per lingua, in `dist/`: introduzione, manuale, pagine di riferimento e bignami, con indice e collegamenti tra le pagine. Richiede `fpdf2`.
+
+```bash
+pip install fpdf2
+python docs_ita/make_pdf.py                  # le due lingue
+python docs_ita/make_pdf.py eng --manual     # solo il manuale, in inglese
+```
+
+Lo script legge le pagine nell'ordine dell'indice (`README.md`) e gestisce i costrutti usati nella documentazione: titoli, paragrafi, elenchi, citazioni, tabelle, codice e immagini. Un costrutto nuovo va aggiunto anche lì; `test_docs.py` controlla che i PDF si possano creare.
+
 ## Sito
 
 Il sito è in inglese: nasce da `docs_eng/` con MkDocs e si aggiorna a ogni caricamento su `main`. Per vederlo sul tuo computer:

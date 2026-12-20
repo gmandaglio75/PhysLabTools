@@ -66,6 +66,18 @@ python docs_ita/make_manual.py
 
 The script runs the blocks of each page in order. A `text` block right after a `python` block is replaced with what the latter prints; an image right after it, with the path `img/name.png`, is the figure it draws. Images that no page uses any more are deleted.
 
+### The PDF
+
+To read the documentation offline, `make_pdf.py` collects it in one PDF per language, in `dist/`: introduction, manual, reference pages and cheat sheet, with a table of contents and links between pages. It requires `fpdf2`.
+
+```bash
+pip install fpdf2
+python docs_ita/make_pdf.py                  # both languages
+python docs_ita/make_pdf.py eng --manual     # only the manual, in English
+```
+
+The script reads the pages in the order of the index (`README.md`) and handles the constructs used in the documentation: headings, paragraphs, lists, quotes, tables, code and images. A new construct must be added there too; `test_docs.py` checks that the PDFs can be built.
+
 ## Website
 
 The website is built from `docs_eng/` with MkDocs, and updated at every push to `main`. To see it on your computer:

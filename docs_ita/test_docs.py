@@ -118,6 +118,16 @@ def test_cheatsheet_is_up_to_date(path, language):
         "Run python docs_ita/make_cheatsheet.py")
 
 
+def test_pdf_is_built(tmp_path):
+    pytest.importorskip("fpdf")
+    import make_pdf
+
+    make_pdf.main(["--output", str(tmp_path)])
+    make_pdf.main(["ita", "--manual", "--output", str(tmp_path)])
+    for name in ("PhysLabTools-ita.pdf", "PhysLabTools-eng.pdf", "PhysLabTools-manuale-ita.pdf"):
+        assert (tmp_path / name).read_bytes().startswith(b"%PDF")
+
+
 @pytest.mark.parametrize("page", PAGES, ids=page_id)
 def test_links_exist(page):
     for target in re.findall(r"\]\(([^)]+)\)", page.read_text(encoding="utf-8")):
