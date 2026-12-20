@@ -229,6 +229,8 @@ with CanvasSplit(ratio=0.3, top_title="Data and fit") as (top, bottom):
     top.save("pulls.png")                # saves both pads
 ```
 
+With the pads touching (`hspace=0`, the default), if the highest label of the lower y axis would touch the lowest of the upper one, it is left out, as in ROOT.
+
 ## Box with numbers: `StatsBox`
 
 ```python

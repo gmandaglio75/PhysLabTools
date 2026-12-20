@@ -390,6 +390,50 @@ class TestCanvasSplit:
         )
         cs.close()
 
+    @staticmethod
+    def _labels(split):
+        split.figure.canvas.draw()
+        top, bottom = split.axes
+        return ([t.get_text() for t in top.yaxis.get_ticklabels()],
+                [t.get_text() for t in bottom.yaxis.get_ticklabels()])
+
+    def test_overlapping_labels_at_the_shared_edge(self):
+        from physcanvas.split import CanvasSplit
+        split = CanvasSplit()
+        split.top.y_range(0, 10)                 # label 0 on the shared edge
+        split.bottom.y_range(-2, 2)              # label 2 on the shared edge
+        top, bottom = self._labels(split)
+        assert top[0] == "0"                     # the upper pad keeps its label
+        assert bottom[-1] == ""                  # the lower pad leaves it out
+        assert bottom[0] == "\u22122"           # the others keep their format
+        split.close()
+
+    def test_labels_kept_when_far_apart(self):
+        from physcanvas.split import CanvasSplit
+        split = CanvasSplit(hspace=0.3)
+        split.top.y_range(0, 10)
+        split.bottom.y_range(-2, 2)
+        assert "" not in self._labels(split)[1]
+        split.close()
+
+        split = CanvasSplit()
+        split.top.y_range(0.5, 10)               # no label near the edge
+        split.bottom.y_range(-2.5, 2.5)
+        assert "" not in self._labels(split)[1]
+        split.close()
+
+    def test_overlap_rechecked_after_log_scale(self):
+        from physcanvas.split import CanvasSplit
+        split = CanvasSplit()
+        split.top.logy()
+        split.top.y_range(1, 1000)
+        split.bottom.y_range(-2, 2)
+        top, bottom = self._labels(split)
+        assert bottom[-1] == ""
+        split.bottom.y_range(-2.5, 2.5)          # no label near the edge any more
+        assert "" not in self._labels(split)[1]
+        split.close()
+
     def test_bad_ratio(self):
         from physcanvas.split import CanvasSplit
         with pytest.raises(ValueError, match="ratio"):

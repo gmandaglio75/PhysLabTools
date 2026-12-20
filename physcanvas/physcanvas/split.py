@@ -30,11 +30,87 @@ the upper pad; call ``bot.cd()`` to draw on the lower one.
 """
 from __future__ import annotations
 
+import math
+
 import matplotlib as mpl
 import matplotlib.pyplot as plt
+from matplotlib.ticker import Formatter
 
 from .canvas import Canvas, _StyledFigure, _enter_style, _exit_style, _show, load_backend
 from .style import style_preset
+
+
+class _HideLabel(Formatter):
+    """Labels of the lower pad, leaving out the one at ``hidden``.
+
+    Wraps the formatter the axis would use, so the labels keep their format.
+    """
+
+    def __init__(self, inner):
+        self.inner = inner
+        self.hidden = None
+
+    def set_axis(self, axis):
+        super().set_axis(axis)
+        self.inner.set_axis(axis)
+
+    def format_ticks(self, values):
+        labels = self.inner.format_ticks(values)
+        if self.hidden is None:
+            return labels
+        return ["" if math.isclose(value, self.hidden, rel_tol=1e-9) else label
+                for value, label in zip(values, labels)]
+
+    def __call__(self, x, pos=None):
+        return self.inner(x, pos)
+
+    def format_data(self, value):
+        return self.inner.format_data(value)
+
+    def format_data_short(self, value):
+        return self.inner.format_data_short(value)
+
+    def get_offset(self):
+        return self.inner.get_offset()
+
+
+class _SplitFigure(_StyledFigure):
+    """Figure of a CanvasSplit.
+
+    With the pads touching, the lowest label of the upper pad and the highest
+    of the lower pad can overlap. Before each drawing, after any change of
+    scale or range, the second is left out when they are too close, as in ROOT.
+    """
+
+    _pads = None
+
+    def draw(self, renderer):
+        if self._pads is not None:
+            with self._context():
+                self._hide_overlapping_label()
+        return super().draw(renderer)
+
+    def _hide_overlapping_label(self):
+        top, bottom = self._pads
+        formatter = bottom.yaxis.get_major_formatter()
+        if not isinstance(formatter, _HideLabel):
+            formatter = _HideLabel(formatter)
+            bottom.yaxis.set_major_formatter(formatter)
+        formatter.hidden = None
+
+        def heights(ax):
+            low, high = sorted(ax.get_ylim())
+            transform = ax.get_yaxis_transform()
+            return {y: transform.transform((0, y))[1]
+                    for y in ax.yaxis.get_majorticklocs() if low <= y <= high}
+
+        upper, lower = heights(top), heights(bottom)
+        if not upper or not lower:
+            return
+        highest = max(lower, key=lower.get)
+        size = bottom.yaxis.get_major_ticks()[0].label1.get_fontsize() * self.dpi / 72
+        if min(upper.values()) - lower[highest] < size:
+            formatter.hidden = highest
 
 
 class CanvasSplit:
@@ -83,7 +159,7 @@ class CanvasSplit:
             figsize=(width / 100, height / 100),
             num=self._name or None,
             clear=True,
-            FigureClass=_StyledFigure,
+            FigureClass=_SplitFigure,
         )
         self.figure._style = self._style
 
@@ -96,6 +172,7 @@ class CanvasSplit:
 
         ax_top = self.figure.add_subplot(gs[0])
         ax_bot = self.figure.add_subplot(gs[1], sharex=ax_top)
+        self.figure._pads = (ax_top, ax_bot)
 
         # Hide x tick labels on the top pad (shared axis)
         plt.setp(ax_top.get_xticklabels(), visible=False)

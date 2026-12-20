@@ -1,5 +1,10 @@
 """physcanvas — ROOT-inspired plotting on top of Matplotlib.
 
+Fixed in 0.6.1
+--------------
+- :class:`CanvasSplit` leaves out a label of the lower pad that would overlap
+  one of the upper pad
+
 New in 0.6.0
 ------------
 - :class:`GraphErrors` accepts asymmetric errors, as ``TGraphAsymmErrors``
@@ -33,7 +38,7 @@ from importlib.metadata import PackageNotFoundError, version
 try:
     __version__ = version("physcanvas")
 except PackageNotFoundError:
-    __version__ = "0.6.0"
+    __version__ = "0.6.1"
 
 # --- 0.1.0 / 0.2.0 ---
 from .canvas import Canvas, active_canvas, set_interactive

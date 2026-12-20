@@ -228,6 +228,8 @@ with CanvasSplit(ratio=0.3, top_title="Dati e fit") as (sopra, sotto):
     sopra.save("pull.png")               # salva entrambi i riquadri
 ```
 
+Con i riquadri attaccati (`hspace=0`, il valore predefinito), se l'etichetta più alta dell'asse y di sotto toccherebbe la più bassa di quello di sopra, viene tolta, come in ROOT.
+
 ## Riquadro con i numeri: `StatsBox`
 
 ```python
