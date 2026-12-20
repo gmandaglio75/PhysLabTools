@@ -480,11 +480,14 @@ class Document(FPDF):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("languages", nargs="*", choices=["ita", "eng"],
-                        help="ita, eng or both (default)")
+    # Without choices: before Python 3.12 they reject an empty list
+    parser.add_argument("languages", nargs="*", help="ita, eng or both (default)")
     parser.add_argument("--manual", action="store_true", help="only the step-by-step manual")
     parser.add_argument("--output", type=Path, default=ROOT / "dist", help="folder of the PDFs")
     args = parser.parse_args(argv)
+    for language in args.languages:
+        if language not in TEXT:
+            parser.error(f"unknown language {language!r}: choose from ita, eng")
     args.output.mkdir(parents=True, exist_ok=True)
     for language in args.languages or ["ita", "eng"]:
         document = Document(language)
