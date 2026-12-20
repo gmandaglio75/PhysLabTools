@@ -42,6 +42,8 @@ Four notebooks show complete examples: [the muon lifetime](https://github.com/gm
 
 This documentation is also available [in Italian](https://github.com/gmandaglio75/PhysLabTools/blob/main/docs_ita/README.md).
 
+To read it offline or print it, download the PDF: [the whole documentation](https://gmandaglio75.github.io/PhysLabTools/pdf/PhysLabTools-eng.pdf) or [only the manual](https://gmandaglio75.github.io/PhysLabTools/pdf/PhysLabTools-manual-eng.pdf), also [in Italian](https://gmandaglio75.github.io/PhysLabTools/pdf/PhysLabTools-ita.pdf) ([manual](https://gmandaglio75.github.io/PhysLabTools/pdf/PhysLabTools-manuale-ita.pdf)). They are updated with every change.
+
 ## Installation
 
 Python 3.9 or later is required. The packages are not on PyPI yet: install them from GitHub (`git` is needed).

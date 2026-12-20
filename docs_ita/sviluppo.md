@@ -76,7 +76,7 @@ python docs_ita/make_pdf.py                  # le due lingue
 python docs_ita/make_pdf.py eng --manual     # solo il manuale, in inglese
 ```
 
-Lo script legge le pagine nell'ordine dell'indice (`README.md`) e gestisce i costrutti usati nella documentazione: titoli, paragrafi, elenchi, citazioni, tabelle, codice e immagini. Un costrutto nuovo va aggiunto anche lì; `test_docs.py` controlla che i PDF si possano creare.
+Lo script legge le pagine nell'ordine dell'indice (`README.md`) e gestisce i costrutti usati nella documentazione: titoli, paragrafi, elenchi, citazioni, tabelle, codice e immagini. Un costrutto nuovo va aggiunto anche lì; `test_docs.py` controlla che i PDF si possano creare. Il sito pubblica i PDF in `pdf/`, rigenerati a ogni caricamento su `main`.
 
 ## Sito
 

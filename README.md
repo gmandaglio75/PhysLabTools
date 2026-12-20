@@ -37,6 +37,10 @@ Beginners can start from the step-by-step manual, in [English](docs_eng/manual-1
 and [Italian](docs_ita/manuale-1-primi-passi.md): eight chapters, from the first
 histogram to limits and kinematics, with the figures drawn by their examples.
 
+To read offline, the documentation is also published as PDF, rebuilt with every change:
+[English](https://gmandaglio75.github.io/PhysLabTools/pdf/PhysLabTools-eng.pdf) and [Italian](https://gmandaglio75.github.io/PhysLabTools/pdf/PhysLabTools-ita.pdf), or only the manual,
+in [English](https://gmandaglio75.github.io/PhysLabTools/pdf/PhysLabTools-manual-eng.pdf) and [Italian](https://gmandaglio75.github.io/PhysLabTools/pdf/PhysLabTools-manuale-ita.pdf).
+
 ## Tutorials
 
 Teaching notebooks, in English ([`notebooks_eng`](notebooks_eng/)) and Italian

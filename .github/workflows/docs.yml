@@ -29,6 +29,11 @@ jobs:
           python-version: "3.13"
       - run: python -m pip install -r docs_eng/requirements.txt
       - run: mkdocs build --strict
+      - name: Write the documentation as PDF, in both languages
+        run: |
+          python -m pip install fpdf2 matplotlib
+          python docs_ita/make_pdf.py --output site/pdf
+          python docs_ita/make_pdf.py --manual --output site/pdf
       - name: Check that GitHub Pages is enabled
         id: pages
         if: github.ref == 'refs/heads/main'

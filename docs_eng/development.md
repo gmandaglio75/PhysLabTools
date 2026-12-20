@@ -76,7 +76,7 @@ python docs_ita/make_pdf.py                  # both languages
 python docs_ita/make_pdf.py eng --manual     # only the manual, in English
 ```
 
-The script reads the pages in the order of the index (`README.md`) and handles the constructs used in the documentation: headings, paragraphs, lists, quotes, tables, code and images. A new construct must be added there too; `test_docs.py` checks that the PDFs can be built.
+The script reads the pages in the order of the index (`README.md`) and handles the constructs used in the documentation: headings, paragraphs, lists, quotes, tables, code and images. A new construct must be added there too; `test_docs.py` checks that the PDFs can be built. The website publishes the PDFs in `pdf/`, regenerated with every push to `main`.
 
 ## Website
 

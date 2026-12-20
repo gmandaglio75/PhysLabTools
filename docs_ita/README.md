@@ -42,6 +42,8 @@ Per imparare con un esempio completo conviene partire dai notebook: [La vita med
 
 Questa documentazione è disponibile anche [in inglese](../docs_eng/README.md).
 
+Per leggerla senza connessione o stamparla, scarica il PDF: [tutta la documentazione](https://gmandaglio75.github.io/PhysLabTools/pdf/PhysLabTools-ita.pdf) o [solo il manuale](https://gmandaglio75.github.io/PhysLabTools/pdf/PhysLabTools-manuale-ita.pdf). Si aggiorna a ogni modifica.
+
 ## Installazione
 
 Serve Python 3.9 o successivo. I pacchetti non sono ancora su PyPI: si installano da GitHub (occorre `git`).
