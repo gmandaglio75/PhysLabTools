@@ -1,5 +1,11 @@
 """physanalysis — Physics analysis toolkit built on NumPy and SciPy.
 
+Fixed in 0.11.1
+---------------
+- Parameter errors of Poisson and unbinned fits with strongly correlated
+  parameters, such as a polynomial far from x = 0
+- ``find_peaks``: one peak for each broad structure, no false peaks at the ends
+
 New in 0.11.0
 -------------
 - ``Histogram1D.background``  — background under peaks (SNIP), as ``TSpectrum::Background``
@@ -53,7 +59,7 @@ from importlib.metadata import PackageNotFoundError, version
 try:
     __version__ = version("physanalysis")
 except PackageNotFoundError:
-    __version__ = "0.11.0"
+    __version__ = "0.11.1"
 
 # --- Core (unchanged from 0.3.0) ---
 from .random import GetRandom, GetRandom2D

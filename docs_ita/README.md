@@ -39,7 +39,7 @@ Per chi comincia: otto capitoli da leggere in ordine, con esempi da provare e le
 | [Bignami](bignami.md) | classi, metodi e argomenti, senza spiegazioni |
 | [Sviluppo](sviluppo.md) | come ampliare pacchetti e documentazione |
 
-Per imparare con un esempio completo conviene partire dai notebook: [La vita media del muone](../notebooks_ita/01_vita_media_muone.ipynb), [Segnale su fondo](../notebooks_ita/02_segnale_su_fondo.ipynb), [L'U-boson nascosto nel fondo](../notebooks_ita/03_limite_u_boson.ipynb) e [Il decadimento del muone](../notebooks_ita/04_decadimento_muone.ipynb), basato su calcoli e codici di Alessandro Pilloni. Ci sono anche [in inglese](../notebooks_eng/).
+Per imparare con un esempio completo conviene partire dai notebook: [La vita media del muone](../notebooks_ita/01_vita_media_muone.ipynb), [Segnale su fondo](../notebooks_ita/02_segnale_su_fondo.ipynb), [L'U-boson nascosto nel fondo](../notebooks_ita/03_limite_u_boson.ipynb) [Il decadimento del muone](../notebooks_ita/04_decadimento_muone.ipynb), basato su calcoli e codici di Alessandro Pilloni, e [Lo spettro gamma](../notebooks_ita/05_spettro_gamma.ipynb). Ci sono anche [in inglese](../notebooks_eng/).
 
 Questa documentazione è disponibile anche [in inglese](../docs_eng/README.md).
 

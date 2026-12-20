@@ -10,7 +10,7 @@ In the spectra of a detector (gamma, alpha, mass spectra) the peaks sit on a slo
 | find the peaks | `h.find_peaks(sigma)` | `TSpectrum::Search` |
 | fit them all together, with the background | `peaks.Fit()` or `PeakFit` | `TSpectrumFit` |
 
-All of them need bins of equal width.
+All of them need bins of equal width. The [fifth notebook](https://github.com/gmandaglio75/PhysLabTools/blob/main/notebooks_eng/05_gamma_spectrum.ipynb) uses them on a complete gamma spectrum, up to the calibration and the recognition of a source.
 
 ## An example: a gamma spectrum
 
@@ -62,7 +62,8 @@ The result is a `PeakSearch`; `peaks.n_peaks`, or `len(peaks)`, is the number of
 - **The threshold is statistical.** The variance of the output of the filter follows from the counts, and a peak is accepted when it exceeds `threshold` standard deviations. In ROOT the threshold is instead a fraction of the highest peak: a small but significant peak next to a large one is lost.
 - **`threshold`.** With 4 (the default), on a spectrum of 1000 bins of background alone, about one false peak turns up every hundred spectra; with 3, one every two. The significance is *local*: the more bins you look at, the more fluctuations pass the threshold by chance.
 - **`sigma`.** It is the expected width, in units of x. Peaks narrower than half a bin cannot be found.
-- **Close peaks.** Two peaks less than 3-4 sigma apart may be seen as one. The fit separates them, when given both positions.
+- **Close peaks.** Two peaks less than 3-4 sigma apart may be seen as one. The fit separates them, when given both positions. Maxima closer than 2 sigma always count as one peak, the most significant: two equal Gaussians that close have a single maximum, and the extra maxima come from the fluctuations on a broad structure.
+- **Ends.** Peaks are not searched within 2 sigma of the ends of the histogram: half of the peak would be outside.
 
 ## The fit
 
@@ -82,7 +83,7 @@ print(fit.report())                    # parameters, correlations and table of t
 
 - **The model.** It is a sum of Gaussians, each described by its number of events `N1`, `N2`…, its mean `Mean1`… and its width, plus a background. The fit therefore gives directly the events of each peak, with errors and correlations.
 - **The method.** As `h.Fit`, it uses the Poisson likelihood for unweighted histograms.
-- **The background.** `"pol0"`, `"pol1"` (default), `"pol2"`, `"pol3"`, `"expo"`, a ready-made function such as `pol2`, or `None`.
+- **The background.** `"pol0"`, `"pol1"` (default), `"pol2"`, `"pol3"`, `"expo"`, a ready-made function such as `pol2`, or `None`. It is a function of x measured from the middle of the range of the fit: far from x = 0 the parameters of a polynomial would be almost equivalent, and their errors hard to compute.
 - **Starting values** come from the search, or from the positions given and from SNIP.
 - **Widths.**
 

@@ -507,12 +507,57 @@ def _likelihood_covariance(nll, params, bounds):
         return None
     try:
         np.linalg.cholesky(H)  # fails unless positive definite
-        cov = np.linalg.inv(H) * np.outer(steps, steps)
+        cov = np.linalg.inv(H)
     except np.linalg.LinAlgError:
+        # With strongly correlated parameters (a polynomial far from x = 0)
+        # the small errors of the differences can make an eigenvalue
+        # negative. Measure again along the principal directions, with each
+        # displacement raising the NLL by about as much as the steps did.
+        cov = _hessian_along_directions(_shifted_along(nll, params, steps), H)
+    if cov is None:
         return None
+    cov = cov * np.outer(steps, steps)
     if not np.all(np.isfinite(cov)) or np.any(np.diag(cov) <= 0.0):
         return None
     return cov
+
+
+def _shifted_along(nll, params, steps):
+    """The NLL as a function of a displacement in units of the steps."""
+    return lambda displacement: nll(params + displacement * steps)
+
+
+def _hessian_along_directions(nll_at, H, passes=3):
+    """Inverse Hessian, in units of the steps, from differences along the
+    eigenvectors of a first estimate ``H``; ``None`` if still unreliable.
+
+    Each pass measures the Hessian along the principal directions of the
+    previous estimate, so that a poor first estimate improves.
+    """
+    n = len(H)
+    f0 = nll_at(np.zeros(n))
+    for _ in range(passes):
+        eigenvalues, vectors = np.linalg.eigh(H)
+        typical = np.max(np.abs(eigenvalues))
+        scale = np.sqrt(typical / np.maximum(np.abs(eigenvalues), 1e-14 * typical))
+        D = vectors * scale        # columns: displacements, in units of the steps
+        G = np.empty((n, n))
+        for i in range(n):
+            G[i, i] = nll_at(D[:, i]) - 2.0 * f0 + nll_at(-D[:, i])
+            for j in range(i + 1, n):
+                G[i, j] = G[j, i] = 0.25 * (
+                    nll_at(D[:, i] + D[:, j]) - nll_at(D[:, i] - D[:, j])
+                    - nll_at(-D[:, i] + D[:, j]) + nll_at(-D[:, i] - D[:, j])
+                )
+        if not np.all(np.isfinite(G)):
+            return None
+        try:
+            np.linalg.cholesky(G)
+            return D @ np.linalg.inv(G) @ D.T
+        except np.linalg.LinAlgError:
+            inverse = np.linalg.inv(D)
+            H = inverse.T @ G @ inverse
+    return None
 
 
 # ---------------------------------------------------------------------------

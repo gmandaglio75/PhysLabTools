@@ -143,3 +143,23 @@ def test_odr_chi2_and_coverage_include_x_errors(odr_backend):
         covered.append(abs(fit.parameters[1] - 1.5) < fit.errors[1])
     assert np.mean(chi2) == pytest.approx(1.0, abs=0.1)
     assert np.mean(covered) == pytest.approx(0.683, abs=0.1)
+
+
+def test_errors_with_a_polynomial_far_from_zero():
+    # Far from x = 0 the two parameters of a straight line are correlated by
+    # 0.9999: the errors must still come out, equal to those of the same fit
+    # with x measured from the middle of the range
+    from physanalysis import Histogram1D, gaus, pol1
+
+    rng = np.random.default_rng(5)
+    edges = np.arange(870.0, 991.0)
+    x = edges[:-1] + 0.5
+    expected = 48.2 - 0.0476 * x + 27 * np.exp(-0.5 * ((x - 908) / 17.5) ** 2)
+    counts = rng.poisson(expected).astype(float)
+    far = Histogram1D(counts=counts, edges=edges).Fit(
+        gaus + pol1, p0=[27, 908, 17.5, 48.2, -0.0476])
+    near = Histogram1D(counts=counts, edges=edges - 930).Fit(
+        gaus + pol1, p0=[27, -22, 17.5, 4.0, -0.0476])
+    assert far.errors is not None
+    np.testing.assert_allclose(far.errors[:3], near.errors[:3], rtol=0.01)
+    np.testing.assert_allclose(far.parameters[:3], near.parameters[:3] + [0, 930, 0], rtol=1e-4)

@@ -55,8 +55,8 @@ def _compensated_filter(counts, sumw2, s):
 
     Returns the output, its variance and its output for a peak of unit
     height at each bin. A constant background gives no output, and neither
-    does a linear one. Near the ends the filter uses only the bins that
-    exist, and is made orthogonal to a straight line over them.
+    does a linear one. Near the ends the window shrinks evenly around the
+    bin, to the bins that exist on both sides.
     """
     half = max(2, int(np.ceil(6 * s)))
     j = np.arange(-half, half + 1)
@@ -73,14 +73,13 @@ def _compensated_filter(counts, sumw2, s):
     else:
         edges = range(n)
     for i in edges:
-        low, high = max(0, i - half), min(n, i + half + 1)
-        g = gauss[low - i + half:high - i + half]
-        # Remove from the Gaussian its projection on a straight line over the
-        # bins that exist, so that a sloping background gives no output
-        line = np.vstack([np.ones(g.size), np.arange(low, high) - i]).T
-        kernel = g - line @ np.linalg.lstsq(line, g, rcond=None)[0]
-        response[i] = kernel @ counts[low:high]
-        variance[i] = kernel**2 @ variance_counts[low:high]
+        # A window shrunk evenly around the bin: still blind to a slope, and
+        # it does not reach structures far away on the other side
+        w = min(i, n - 1 - i, half)
+        g = gauss[half - w:half + w + 1]
+        kernel = g - g.mean()
+        response[i] = kernel @ counts[i - w:i + w + 1]
+        variance[i] = kernel**2 @ variance_counts[i - w:i + w + 1]
         scale[i] = kernel @ g
     return response, variance, scale
 
@@ -128,9 +127,12 @@ class PeakSearch:
 
     The spectrum is filtered with a Gaussian of standard deviation ``sigma``
     minus its mean over +-6 sigma: the filter matches the shape of a peak and
-    does not respond to a constant or slowly varying background. The
-    variance of its output follows from the counts, and a peak is a maximum
-    of the output at least ``threshold`` standard deviations above zero.
+    does not respond to a constant or linear background. The variance of its
+    output follows from the counts, and a peak is a maximum of the output at
+    least ``threshold`` standard deviations above zero. Maxima closer than 2
+    sigma are one peak, the most significant, since two equal Gaussians that
+    close have a single maximum. Peaks are not searched within 2 sigma of the
+    ends of the histogram, where half of them would be outside.
 
     Attributes
     ----------
@@ -180,9 +182,18 @@ class PeakSearch:
         centers = histogram.centers
         low = -np.inf if xmin is None else float(xmin)
         high = np.inf if xmax is None else float(xmax)
-        i = np.arange(1, counts.size - 1)
+        margin = int(np.ceil(2 * s))
+        i = np.arange(max(1, margin), counts.size - max(1, margin))
         found = i[(response[i] > response[i - 1]) & (response[i] >= response[i + 1])
                   & (z[i] >= self.threshold) & (centers[i] >= low) & (centers[i] <= high)]
+        # Two equal Gaussians closer than 2 sigma have a single maximum: closer
+        # maxima come from the fluctuations on a broad structure, and only the
+        # most significant is kept
+        kept = []
+        for k in found[np.argsort(-z[found], kind="stable")]:
+            if all(abs(k - other) >= 2 * s for other in kept):
+                kept.append(k)
+        found = np.sort(np.array(kept, dtype=int))
 
         # Position from a parabola through the maximum, height from the
         # response of the filter to a Gaussian of this width
@@ -242,9 +253,9 @@ class PeakSearch:
 class _PeaksModel:
     """Expected counts per bin: Gaussian peaks, given by their events, plus a background."""
 
-    def __init__(self, n_peaks, widths, bin_width, background):
+    def __init__(self, n_peaks, widths, bin_width, background, center):
         self.n_peaks, self.widths, self.bin_width = n_peaks, widths, bin_width
-        self.background = background
+        self.background, self.center = background, center
         self.n_width = {"free": n_peaks, "common": 1, "sqrt": 2}[widths]
 
     def sigmas(self, parameters, x):
@@ -270,8 +281,8 @@ class _PeaksModel:
                 total = total + N * self.bin_width / (sigma * np.sqrt(2 * np.pi)) * np.exp(
                     -0.5 * ((x - mean) / sigma) ** 2)
         if self.background is not None:
-            total = total + np.asarray(
-                self.background(x, *parameters[2 * n + self.n_width:]), dtype=float)
+            total = total + np.asarray(self.background(
+                x - self.center, *parameters[2 * n + self.n_width:]), dtype=float)
         return total
 
 
@@ -296,7 +307,9 @@ class PeakFit(HistogramFit):
     sigma : float
         Starting standard deviation of the peaks, in units of x.
     background : {'pol1', 'pol0', 'pol2', 'pol3', 'expo'}, FunctionType or None
-        Background under the peaks.
+        Background under the peaks, as a function of x measured from the
+        middle of the range of the fit, so that its parameters are not
+        almost equivalent.
     widths : {'common', 'sqrt', 'free'}
         ``'common'``: one standard deviation for all peaks, as in a small
         part of a spectrum. ``'sqrt'``: sigma**2 = Sigma0**2 + K * mean, as in
@@ -342,8 +355,13 @@ class PeakFit(HistogramFit):
             raise ValueError("widths='sqrt' needs peaks at positive x.")
 
         background_type = _background_type(background)
+        # The background is a function of x measured from the middle of the
+        # range: far from x = 0 the parameters of a polynomial would be
+        # almost equivalent, and their errors hard to compute
+        center = 0.5 * (low + high)
         model = _PeaksModel(n, widths, bin_width,
-                            None if background_type is None else background_type.model)
+                            None if background_type is None else background_type.model,
+                            center)
         names = ([f"N{k}" for k in range(1, n + 1)] + [f"Mean{k}" for k in range(1, n + 1)])
         names += {"free": [f"Sigma{k}" for k in range(1, n + 1)], "common": ["Sigma"],
                   "sqrt": ["Sigma0", "K"]}[widths]
@@ -371,8 +389,8 @@ class PeakFit(HistogramFit):
             mean = float(np.mean(positions))
             start += [sigma / np.sqrt(2), 0.5 * sigma**2 / mean]
         if background_type is not None:
-            guess = background_type(low, high)._starting_values(
-                centers[used], np.clip(estimate[used], 1e-3, None),
+            guess = background_type(low - center, high - center)._starting_values(
+                centers[used] - center, np.clip(estimate[used], 1e-3, None),
                 histogram.widths[used])
             start += list(guess)
 
@@ -460,12 +478,21 @@ class PeakFit(HistogramFit):
         return part
 
     def background_function(self):
-        """The background alone, as a :class:`Function1D`, or None."""
+        """The background alone, as a :class:`Function1D` of x, or None.
+
+        Its parameters are those of the fit: they refer to x measured from
+        the middle of the range.
+        """
         if self._model.background is None:
             return None
         start = 2 * self.n_peaks + self._model.n_width
         names = self.parameter_names[start:]
-        part = Function1D(self._model.background, *self.range, self.parameters[start:],
+        background, center = self._model.background, self._model.center
+
+        def shifted(x, *parameters):
+            return background(np.asarray(x, dtype=float) - center, *parameters)
+
+        part = Function1D(shifted, *self.range, self.parameters[start:],
                           parameter_names=names, name="background")
         if self.covariance is not None:
             part.covariance = self._covariance_of(list(range(start, start + len(names)))).copy()

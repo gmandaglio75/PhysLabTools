@@ -7,7 +7,7 @@ independent packages, each of which can be installed and used on its own:
 
 | Package | Version | Description |
 |---|---|---|
-| [`physanalysis`](physanalysis/) | 0.11.0 | Physics analysis toolkit: histograms, fits, random generation, kinematics |
+| [`physanalysis`](physanalysis/) | 0.11.1 | Physics analysis toolkit: histograms, fits, random generation, kinematics |
 | [`physcanvas`](physcanvas/) | 0.6.1 | ROOT-inspired physics plotting on top of Matplotlib |
 
 Some `physcanvas` features, such as computing a `ParameterScan` from a fit, use
@@ -59,6 +59,9 @@ Teaching notebooks, in English ([`notebooks_eng`](notebooks_eng/)) and Italian
   [Italian](notebooks_ita/04_decadimento_muone.ipynb)): phase space and dynamics in
   a Dalitz plot, the electron spectrum and the lifetime from the Fermi constant.
   Based on calculations and code by Alessandro Pilloni.
+- The gamma spectrum ([English](notebooks_eng/05_gamma_spectrum.ipynb),
+  [Italian](notebooks_ita/05_spettro_gamma.ipynb)): peak search, fits of several
+  peaks, energy calibration, an unknown source and the resolution of a NaI detector.
 
 ## Tests
 

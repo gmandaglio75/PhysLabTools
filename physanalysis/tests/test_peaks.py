@@ -196,3 +196,23 @@ def test_fit_checks_its_arguments():
         warnings.simplefilter("ignore")
         fit = PeakFit(h, [500, 950], 3, xmax=900)
     assert fit.n_peaks == 1
+
+
+def test_no_false_peak_where_a_tail_meets_the_end():
+    # The tail of a large peak near the end of the histogram, then a flat
+    # background: the cut filter there must not see a peak
+    rng = np.random.default_rng(12)
+    edges = np.arange(0, 1025.0)
+    x = edges[:-1] + 0.5
+    expected = 1.5 + 0.2 * np.exp(-x / 150) * 50 + gaussian(908, 1320, 18, x)
+    for _ in range(20):
+        positions = histogram(expected, rng, edges).find_peaks(12).positions
+        np.testing.assert_allclose(positions, [908], atol=6)
+
+
+def test_one_peak_for_each_broad_structure():
+    # Maxima that the fluctuations make on a broad bump are one peak
+    rng = np.random.default_rng(13)
+    for _ in range(20):
+        peaks = histogram(100 + gaussian(500, 6000, 15), rng).find_peaks(6)
+        assert peaks.n_peaks == 1

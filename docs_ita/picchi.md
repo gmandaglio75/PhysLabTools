@@ -10,7 +10,7 @@ Negli spettri di un rivelatore (gamma, alfa, di massa) i picchi stanno sopra un 
 | trovare i picchi | `h.find_peaks(sigma)` | `TSpectrum::Search` |
 | fittarli tutti insieme, con il fondo | `picchi.Fit()` o `PeakFit` | `TSpectrumFit` |
 
-Tutti richiedono bin di larghezza uguale.
+Tutti richiedono bin di larghezza uguale. Il [quinto notebook](../notebooks_ita/05_spettro_gamma.ipynb) li usa su uno spettro gamma completo, fino alla calibrazione e al riconoscimento di una sorgente.
 
 ## Un esempio: uno spettro gamma
 
@@ -62,7 +62,8 @@ Il risultato è un `PeakSearch`; `picchi.n_peaks`, o `len(picchi)`, è il numero
 - **La soglia è statistica.** La varianza dell'uscita del filtro si calcola dai conteggi, e un picco è accettato se supera `threshold` deviazioni standard. In ROOT la soglia è invece una frazione del picco più alto: un picco piccolo ma significativo accanto a uno grande va perso.
 - **`threshold`.** Con 4 (il default) su uno spettro di 1000 bin di solo fondo si trova un picco falso ogni cento spettri circa; con 3, uno ogni due. La significatività è *locale*: più bin si guardano, più fluttuazioni superano la soglia per caso.
 - **`sigma`.** È la larghezza attesa, nelle unità di x. Picchi più stretti di mezzo bin non si possono trovare.
-- **Picchi vicini.** Due picchi distanti meno di 3-4 sigma possono essere visti come uno solo. Il fit li separa, se gli si danno le due posizioni.
+- **Picchi vicini.** Due picchi distanti meno di 3-4 sigma possono essere visti come uno solo. Il fit li separa, se gli si danno le due posizioni. Massimi più vicini di 2 sigma contano sempre come un picco solo, il più significativo: due gaussiane uguali così vicine hanno un unico massimo, e i massimi in più vengono dalle fluttuazioni su una struttura larga.
+- **Bordi.** A meno di 2 sigma dagli estremi dell'istogramma non si cercano picchi: metà del picco starebbe fuori.
 
 ## Il fit
 
@@ -82,7 +83,7 @@ print(fit.report())                    # parametri, correlazioni e tabella dei p
 
 - **Il modello.** È una somma di gaussiane, ciascuna descritta dal suo numero di eventi `N1`, `N2`…, dalla media `Mean1`… e dalla larghezza, più un fondo. Il fit dà quindi direttamente gli eventi di ogni picco, con errori e correlazioni.
 - **Il metodo.** Come `h.Fit`, usa la verosimiglianza di Poisson per gli istogrammi non pesati.
-- **Il fondo.** `"pol0"`, `"pol1"` (default), `"pol2"`, `"pol3"`, `"expo"`, una funzione pronta come `pol2`, oppure `None`.
+- **Il fondo.** `"pol0"`, `"pol1"` (default), `"pol2"`, `"pol3"`, `"expo"`, una funzione pronta come `pol2`, oppure `None`. È funzione di x misurato dal centro dell'intervallo del fit: lontano da x = 0 i parametri di un polinomio sarebbero quasi equivalenti, e i loro errori difficili da calcolare.
 - **I valori iniziali** vengono dalla ricerca, o dalle posizioni date e da SNIP.
 - **Le larghezze.**
 
