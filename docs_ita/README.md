@@ -30,6 +30,7 @@ Per chi comincia: otto capitoli da leggere in ordine, con esempi da provare e le
 | [Punti sperimentali](punti.md) | `Graph1D`: punti con errori |
 | [Funzioni e numeri casuali](funzioni.md) | `Function1D`, `gaus`, `expo`, `pol1`…, `GetRandom` |
 | [Fit](fit.md) | fit di istogrammi, di punti e di dati non binnati |
+| [Picchi](picchi.md) | fondo, ricerca e fit di più picchi in uno spettro |
 | [Statistica](statistica.md) | intervalli, limiti (Feldman-Cousins, CLs), toy Monte Carlo, sistematiche |
 | [Cinematica ed eventi](cinematica.md) | quadrivettori, spazio delle fasi, `Events` |
 | [File](file.md) | salvataggio in NPZ e ROOT |

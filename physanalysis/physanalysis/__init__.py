@@ -1,5 +1,11 @@
 """physanalysis — Physics analysis toolkit built on NumPy and SciPy.
 
+New in 0.11.0
+-------------
+- ``Histogram1D.background``  — background under peaks (SNIP), as ``TSpectrum::Background``
+- ``Histogram1D.find_peaks``  — peak search with a statistical threshold, as ``TSpectrum::Search``
+- ``PeakFit``                 — fit of several Gaussian peaks plus a background
+
 New in 0.10.0
 -------------
 - ``Graph1D`` asymmetric errors (``yerr_low``, ``yerr_high``...), as ``TGraphAsymmErrors``
@@ -47,7 +53,7 @@ from importlib.metadata import PackageNotFoundError, version
 try:
     __version__ = version("physanalysis")
 except PackageNotFoundError:
-    __version__ = "0.10.0"
+    __version__ = "0.11.0"
 
 # --- Core (unchanged from 0.3.0) ---
 from .random import GetRandom, GetRandom2D
@@ -94,6 +100,9 @@ from .graph import Graph1D, GraphFit
 # --- New in 0.8.0 ---
 from .cls import cls_limit, cls_test, CLsLimit, CLsResult
 
+# --- New in 0.11.0 ---
+from .peaks import PeakSearch, PeakFit, snip
+
 __all__ = [
     "__version__",
     # Random
@@ -132,4 +141,6 @@ __all__ = [
     "Graph1D", "GraphFit",
     # --- 0.8.0 ---
     "cls_limit", "cls_test", "CLsLimit", "CLsResult",
+    # --- 0.11.0 ---
+    "PeakSearch", "PeakFit", "snip",
 ]

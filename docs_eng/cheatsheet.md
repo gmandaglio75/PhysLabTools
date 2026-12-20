@@ -30,6 +30,8 @@ Histogram1D(data=None, bins=10, range=None, *, weights=None, counts=None, edges=
     .save(path, *, compressed=True)
     Histogram1D.load(path)
     .efficiency(total, *, confidence_level=0.682689492, method='wilson')
+    .background(iterations=20, *, smoothing=None)
+    .find_peaks(sigma, *, threshold=4.0, iterations=None, xmin=None, xmax=None)
     properties: centers, widths, n_bins, errors, entries, total_entries, sumw, sumw2_total,
         underflow, overflow, underflow_sumw2, overflow_sumw2, underflow_entries,
         overflow_entries, underflow_error, overflow_error, mean, std
@@ -188,6 +190,30 @@ CompositeModel(left, right, *, operator='+')
 ScaledModel(model, *, name='component', n_params=None)
     .evaluate(x, *parameters)
     properties: n_params, parameter_names
+```
+
+### Peaks
+
+```text
+PeakSearch(histogram, sigma, *, threshold=4.0, iterations=None, xmin=None, xmax=None)
+    .Fit(background='pol1', *, widths='common', xmin=None, xmax=None, method='auto')
+    .report()
+    properties: n_peaks
+    attributes: histogram, sigma, threshold, background, positions, heights, significances
+
+PeakFit(histogram, positions, sigma, *, background='pol1', widths='common', heights=None, xmin=None, xmax=None, method='auto')
+    .run(**kwargs)
+    .confidence_band(*args, **kwargs)
+    .report()
+    .peak(index)
+    .background_function()
+    properties: errors, correlation, chi2, ndf, reduced_chi2, p_value, residuals, pulls, areas,
+        area_errors, positions, position_errors, sigmas, sigma_errors
+    attributes: model, x, y, yerr, xerr, p0, bounds, method, absolute_sigma, parameter_names,
+        parameters, covariance, statistics, result, nll, function, n_excluded, histogram,
+        range
+
+snip(counts, iterations=20, *, smoothing=0.0)
 ```
 
 ### Statistics

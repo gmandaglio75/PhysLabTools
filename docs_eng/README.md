@@ -30,6 +30,7 @@ For beginners: eight chapters to read in order, with examples to try and the fig
 | [Measured points](graphs.md) | `Graph1D`: points with errors |
 | [Functions and random numbers](functions.md) | `Function1D`, `gaus`, `expo`, `pol1`…, `GetRandom` |
 | [Fits](fits.md) | fits of histograms, points and unbinned data |
+| [Peaks](peaks.md) | background, search and fit of several peaks in a spectrum |
 | [Statistics](statistics.md) | intervals, limits (Feldman-Cousins, CLs), toy Monte Carlo, systematic uncertainties |
 | [Kinematics and events](kinematics.md) | four-vectors, phase space, `Events` |
 | [Files](files.md) | saving to NPZ and ROOT |

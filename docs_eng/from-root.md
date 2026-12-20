@@ -36,6 +36,8 @@
 | `TGenPhaseSpace` | `GenPhaseSpace` |
 | `TFeldmanCousins` | `feldman_cousins` |
 | `TLimit::ComputeLimit(s, b, d)` | `cls_test(d, b, s)`; `cls_limit(d, b, s)` finds the limit directly |
+| `TSpectrum::Background`, `TSpectrum::Search` | `h.background()`, `h.find_peaks(sigma)`, with a statistical threshold: see [Peaks](peaks.md) |
+| `TSpectrumFit` | `peaks.Fit()`, `PeakFit` |
 | `TTree` | `Events` |
 
 ## Important differences
@@ -53,4 +55,4 @@
 11. **`GetRandom` of points.** `Graph1D` has it, `TGraph` does not.
 12. **Active canvas.** `Draw()` uses the active canvas as in ROOT, but without a canvas it opens a new figure each time. In Jupyter the canvas stays active only until the end of the cell: in the next one call `c.cd()`.
 
-There are no equivalents of `TProfile`, `TSpectrum`, `Chi2Test` and `KolmogorovTest`. For unfolding, RooFit and TMVA, dedicated packages are a better choice.
+There are no equivalents of `TProfile`, `Chi2Test` and `KolmogorovTest`. For unfolding, RooFit and TMVA, dedicated packages are a better choice.

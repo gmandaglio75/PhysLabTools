@@ -27,6 +27,7 @@ TRANSLATIONS = {
     "punti.md": "graphs.md",
     "funzioni.md": "functions.md",
     "fit.md": "fits.md",
+    "picchi.md": "peaks.md",
     "statistica.md": "statistics.md",
     "cinematica.md": "kinematics.md",
     "file.md": "files.md",

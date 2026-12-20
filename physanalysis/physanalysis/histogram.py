@@ -673,3 +673,35 @@ Histogram1D.slice = _h1d_slice
 Histogram1D.save = _h1d_save
 Histogram1D.load = _h1d_load
 Histogram1D.efficiency = _h1d_efficiency
+
+
+def _h1d_background(self, iterations=20, *, smoothing=None):
+    """Background under the peaks, estimated with SNIP, as a new histogram.
+
+    As ``TSpectrum::Background`` in ROOT: peaks narrower than about
+    ``iterations`` bins are clipped away. ``smoothing`` is the standard
+    deviation, in bins, of a Gaussian smoothing applied first, so that the
+    estimate does not follow the lower edge of the fluctuations; by default
+    ``iterations / 4``, the width of the widest peaks removed. Set it to 0 for
+    the plain algorithm. See :func:`physanalysis.peaks.snip`.
+    """
+    from .peaks import _bin_width, snip
+    _bin_width(self)
+    if smoothing is None:
+        smoothing = iterations / 4
+    return Histogram1D(counts=snip(self.counts, iterations, smoothing=smoothing),
+                       edges=self.edges.copy(), errors=np.zeros(self.n_bins))
+
+def _h1d_find_peaks(self, sigma, *, threshold=4.0, iterations=None, xmin=None, xmax=None):
+    """Find peaks of standard deviation about ``sigma`` (in units of x).
+
+    A peak is accepted when it stands out from the statistical fluctuations
+    of the counts by ``threshold`` standard deviations. Returns a
+    :class:`physanalysis.peaks.PeakSearch`, whose ``Fit`` method fits them.
+    """
+    from .peaks import PeakSearch
+    return PeakSearch(self, sigma, threshold=threshold, iterations=iterations,
+                      xmin=xmin, xmax=xmax)
+
+Histogram1D.background = _h1d_background
+Histogram1D.find_peaks = _h1d_find_peaks

@@ -54,6 +54,7 @@ SECTIONS = {
         ("Fit", "Fits", [
             "HistogramFit", "Fit", "UnbinnedFit", "FitStatistics",
             "CompositeModel", "ScaledModel"]),
+        ("Picchi", "Peaks", ["PeakSearch", "PeakFit", "snip"]),
         ("Statistica", "Statistics", [
             "feldman_cousins", "cls_limit", "cls_test", "CLsLimit", "CLsResult",
             "delta_nll_scan", "profile_likelihood_interval", "profile_interval_from_fit",
