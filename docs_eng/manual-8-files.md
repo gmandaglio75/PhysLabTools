@@ -7,7 +7,7 @@ An analysis is rarely done in one go. In this last chapter we save histograms an
 | Format | When to use it |
 |---|---|
 | NPZ | to carry on in Python; needs nothing else |
-| ROOT | to exchange data with ROOT; needs `pip install "./physanalysis[root]"` |
+| ROOT | to exchange data with ROOT; needs `pip install "physanalysis[root]"` |
 
 ## Histograms in NPZ
 

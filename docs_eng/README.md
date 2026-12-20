@@ -47,11 +47,11 @@ To read it offline or print it, download the PDF: [the whole documentation](http
 
 ## Installation
 
-Python 3.9 or later is required. The packages are not on PyPI yet: install them from GitHub (`git` is needed).
+Python 3.9 or later is required. Both packages are on PyPI:
 
 ```bash
-pip install "physanalysis @ git+https://github.com/gmandaglio75/PhysLabTools#subdirectory=physanalysis"
-pip install "physcanvas @ git+https://github.com/gmandaglio75/PhysLabTools#subdirectory=physcanvas"
+pip install physanalysis physcanvas
+pip install --upgrade physanalysis physcanvas    # to move to the latest version
 ```
 
 From a local copy of the repository:
@@ -62,7 +62,7 @@ pip install ./physanalysis ./physcanvas
 
 > Do not use `pip install physlab` or `physplot`, the old names: on PyPI they belong to other authors.
 
-Some features need optional dependencies, added in square brackets, for example `pip install "./physanalysis[root]"`.
+Some features need optional dependencies, added in square brackets, for example `pip install "physanalysis[root]"`.
 
 | Package | Extra | Needed for |
 |---|---|---|

@@ -15,16 +15,18 @@ Some `physcanvas` features, such as computing a `ParameterScan` from a fit, use
 
 ## Installation
 
-Requires Python 3.9 or later. From the root of the repository:
+Requires Python 3.9 or later. Both packages are on PyPI:
 
 ```bash
-pip install ./physanalysis                 # analysis only
-pip install ./physcanvas                   # plotting only
-pip install ./physanalysis ./physcanvas    # both
+pip install physanalysis physcanvas            # both
+pip install --upgrade physanalysis physcanvas  # update to the latest version
 ```
 
-The packages are not on PyPI yet. Install `physanalysis` before using the
-`physanalysis` or `all` extras of `physcanvas`.
+From a local copy of the repository, run from its root:
+
+```bash
+pip install ./physanalysis ./physcanvas
+```
 
 ## Documentation
 

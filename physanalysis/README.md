@@ -177,7 +177,7 @@ the `odr` extra installs its replacement, `odrpack`.
 
 ## ROOT files
 
-With the optional `root` dependencies (`pip install "./physanalysis[root]"`),
+With the optional `root` dependencies (`pip install "physanalysis[root]"`),
 histograms and events can be exchanged with ROOT:
 
 ```python

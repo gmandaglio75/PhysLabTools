@@ -5,7 +5,7 @@
 | Format | When to use it |
 |---|---|
 | NPZ | to work in Python; needs nothing else |
-| ROOT | to exchange data with ROOT; requires `pip install "./physanalysis[root]"` |
+| ROOT | to exchange data with ROOT; requires `pip install "physanalysis[root]"` |
 
 ## NPZ
 

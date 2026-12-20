@@ -47,11 +47,11 @@ Per leggerla senza connessione o stamparla, scarica il PDF: [tutta la documentaz
 
 ## Installazione
 
-Serve Python 3.9 o successivo. I pacchetti non sono ancora su PyPI: si installano da GitHub (occorre `git`).
+Serve Python 3.9 o successivo. I due pacchetti sono su PyPI:
 
 ```bash
-pip install "physanalysis @ git+https://github.com/gmandaglio75/PhysLabTools#subdirectory=physanalysis"
-pip install "physcanvas @ git+https://github.com/gmandaglio75/PhysLabTools#subdirectory=physcanvas"
+pip install physanalysis physcanvas
+pip install --upgrade physanalysis physcanvas    # per passare all'ultima versione
 ```
 
 Da una copia locale del repository:
@@ -62,7 +62,7 @@ pip install ./physanalysis ./physcanvas
 
 > Non usare `pip install physlab` o `physplot`, i vecchi nomi: su PyPI appartengono ad altri autori.
 
-Alcune funzioni richiedono dipendenze facoltative, che si aggiungono tra parentesi quadre, per esempio `pip install "./physanalysis[root]"`.
+Alcune funzioni richiedono dipendenze facoltative, che si aggiungono tra parentesi quadre, per esempio `pip install "physanalysis[root]"`.
 
 | Pacchetto | Opzione | Serve per |
 |---|---|---|

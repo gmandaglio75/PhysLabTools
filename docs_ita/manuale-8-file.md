@@ -7,7 +7,7 @@ Un'analisi raramente si fa in una volta sola. In quest'ultimo capitolo salviamo 
 | Formato | Quando usarlo |
 |---|---|
 | NPZ | per continuare in Python; non richiede altro |
-| ROOT | per scambiare dati con ROOT; richiede `pip install "./physanalysis[root]"` |
+| ROOT | per scambiare dati con ROOT; richiede `pip install "physanalysis[root]"` |
 
 ## Istogrammi in NPZ
 
