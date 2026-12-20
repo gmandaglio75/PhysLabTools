@@ -9,11 +9,15 @@ ROOT-inspired physics plotting on top of Matplotlib.
 - confidence and systematic bands, likelihood scans and pull plots
 - export to HTML, SVG and other formats
 
-See the documentation for a complete guide: [English](../docs_eng/plots.md), [Italian](../docs_ita/grafici.md).
+See the documentation for a complete guide: [English](https://gmandaglio75.github.io/PhysLabTools/plots/), [Italian](https://github.com/gmandaglio75/PhysLabTools/blob/main/docs_ita/grafici.md).
 
 ## Installation
 
-From the root of the PhysLabTools repository:
+```bash
+pip install physcanvas
+```
+
+From a copy of the [repository](https://github.com/gmandaglio75/PhysLabTools), from its root:
 
 ```bash
 pip install ./physcanvas
@@ -21,12 +25,16 @@ pip install ./physcanvas
 
 Requires Python 3.9 or later, NumPy and Matplotlib. `physcanvas` works on its
 own; computing a `ParameterScan` from a fit also needs
-[`physanalysis`](../physanalysis/).
+[`physanalysis`](https://pypi.org/project/physanalysis/).
 
 ## Updating
 
-Get the latest version of the repository (for example with `git pull`), then
-reinstall from the root of the repository:
+```bash
+pip install --upgrade physcanvas
+```
+
+From a copy of the repository, get its latest version (for example with
+`git pull`), then reinstall from its root:
 
 ```bash
 pip install --upgrade ./physcanvas
@@ -65,4 +73,4 @@ with Canvas("Linear response") as c:
 
 ## License
 
-MIT, see [LICENSE](LICENSE).
+MIT, see [LICENSE](https://github.com/gmandaglio75/PhysLabTools/blob/main/physcanvas/LICENSE).

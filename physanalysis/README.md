@@ -10,11 +10,16 @@ Physics analysis toolkit built on NumPy and SciPy.
 - toy Monte Carlo studies, profile likelihood and Feldman-Cousins intervals, CLs upper limits
 - systematic uncertainty bands and template morphing
 
-See the documentation for a complete guide: [English](../docs_eng/README.md), [Italian](../docs_ita/README.md).
+See the documentation for a complete guide: [English](https://gmandaglio75.github.io/PhysLabTools/), [Italian](https://github.com/gmandaglio75/PhysLabTools/blob/main/docs_ita/README.md), also as PDF ([English](https://gmandaglio75.github.io/PhysLabTools/pdf/PhysLabTools-eng.pdf), [Italian](https://gmandaglio75.github.io/PhysLabTools/pdf/PhysLabTools-ita.pdf)).
 
 ## Installation
 
-From the root of the PhysLabTools repository:
+```bash
+pip install physanalysis                    # add physcanvas for the plots
+pip install "physanalysis[all]"             # also ROOT files, ODR and the tests
+```
+
+From a copy of the [repository](https://github.com/gmandaglio75/PhysLabTools), from its root:
 
 ```bash
 pip install ./physanalysis
@@ -24,8 +29,12 @@ Requires Python 3.9 or later, NumPy and SciPy.
 
 ## Updating
 
-Get the latest version of the repository (for example with `git pull`), then
-reinstall from the root of the repository:
+```bash
+pip install --upgrade physanalysis
+```
+
+From a copy of the repository, get its latest version (for example with
+`git pull`), then reinstall from its root:
 
 ```bash
 pip install --upgrade ./physanalysis
@@ -192,4 +201,4 @@ needs Python 3.10 or later.
 
 ## License
 
-MIT, see [LICENSE](LICENSE).
+MIT, see [LICENSE](https://github.com/gmandaglio75/PhysLabTools/blob/main/physanalysis/LICENSE).

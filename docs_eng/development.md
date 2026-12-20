@@ -90,3 +90,26 @@ mkdocs serve
 ## New page or new notebook
 
 For a page, create the `.md` file in `docs_ita/` and its translation in `docs_eng/`, add them to the table in both `README.md` files, to the menu in `mkdocs.yml` and to the list of translations in `docs_ita/test_docs.py`. For a notebook, save it in `notebooks_ita/` and its translation in `notebooks_eng/`, already executed, so that they can be read on GitHub with their results. Add the pair to the list in `docs_ita/test_docs.py` and link them from the main README.
+
+## Publishing on PyPI
+
+Both packages are published on PyPI by the `.github/workflows/publish.yml` workflow, with no password: PyPI trusts the workflow ("trusted publishing"). To publish a version:
+
+1. update the version in `pyproject.toml` and in the other places listed in "Adding a feature", then push everything to `main`;
+2. create and push the tag, which must carry the same version as `pyproject.toml`:
+
+```bash
+git tag physanalysis-v0.12.1
+git push origin physanalysis-v0.12.1
+```
+
+The workflow runs the tests, builds the package, checks it and publishes it. A published version cannot be replaced: a mistake is fixed with a new version. For a trial, on GitHub, under Actions > Publish > Run workflow, a package can be published on TestPyPI.
+
+The first time, once only:
+
+| Where | What |
+|---|---|
+| pypi.org and test.pypi.org | an account with two-factor authentication |
+| pypi.org, Publishing | a "pending publisher" for `physanalysis` and one for `physcanvas`: owner `gmandaglio75`, repository `PhysLabTools`, workflow `publish.yml`, environment `pypi` |
+| test.pypi.org, Publishing | the same two, with environment `testpypi` |
+| GitHub, Settings > Environments | the `pypi` and `testpypi` environments |

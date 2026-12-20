@@ -10,15 +10,31 @@ readme = "README.md"
 requires-python = ">=3.9"
 license = "MIT"
 license-files = ["LICENSE"]
+authors = [{ name = "Giuseppe Mandaglio" }]
 keywords = ["physics", "HEP", "histogram", "fit", "statistics", "kinematics"]
 classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Education",
+    "Intended Audience :: Science/Research",
+    "Operating System :: OS Independent",
     "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
     "Topic :: Scientific/Engineering :: Physics",
 ]
 dependencies = [
     "numpy>=1.23",
     "scipy>=1.12",
 ]
+
+[project.urls]
+Homepage = "https://gmandaglio75.github.io/PhysLabTools/"
+Documentation = "https://gmandaglio75.github.io/PhysLabTools/"
+Source = "https://github.com/gmandaglio75/PhysLabTools"
+Issues = "https://github.com/gmandaglio75/PhysLabTools/issues"
 
 [project.optional-dependencies]
 plot = ["matplotlib>=3.6"]

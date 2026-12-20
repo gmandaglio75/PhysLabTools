@@ -1,0 +1,87 @@
+name: Publish
+
+# A tag such as physanalysis-v0.12.1 or physcanvas-v0.6.1 publishes that
+# package on PyPI. By hand (Actions > Publish > Run workflow) a package can
+# be published on TestPyPI first, to check it. No password is stored: PyPI
+# trusts this workflow ("trusted publishing"), as set up once on pypi.org.
+
+on:
+  push:
+    tags:
+      - "physanalysis-v*"
+      - "physcanvas-v*"
+  workflow_dispatch:
+    inputs:
+      package:
+        description: Package to publish
+        type: choice
+        options: [physanalysis, physcanvas]
+      index:
+        description: Where to publish it
+        type: choice
+        options: [testpypi, pypi]
+        default: testpypi
+
+permissions:
+  contents: read
+
+env:
+  MPLBACKEND: Agg
+
+jobs:
+  publish:
+    name: Publish ${{ github.event_name == 'push' && github.ref_name || inputs.package }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment:
+      name: ${{ github.event_name == 'push' && 'pypi' || inputs.index }}
+    permissions:
+      contents: read
+      id-token: write          # lets PyPI recognise this workflow
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+
+      - name: Choose the package
+        shell: bash
+        run: |
+          if [ "${{ github.event_name }}" = push ]; then
+            package="${GITHUB_REF_NAME%-v*}"
+            tag_version="${GITHUB_REF_NAME##*-v}"
+          else
+            package="${{ inputs.package }}"
+            tag_version=""
+          fi
+          version=$(python -c "import tomllib; print(tomllib.load(open('$package/pyproject.toml', 'rb'))['project']['version'])")
+          if [ -n "$tag_version" ] && [ "$tag_version" != "$version" ]; then
+            echo "::error::The tag says $tag_version, but $package/pyproject.toml says $version."
+            exit 1
+          fi
+          echo "PACKAGE=$package" >> "$GITHUB_ENV"
+          echo "Publishing $package $version"
+
+      - name: Test the package
+        shell: bash
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install "./physanalysis[all]" "./physcanvas[all]" pytest
+          cd "$PACKAGE" && python -m pytest -q
+
+      - name: Build and check the files
+        shell: bash
+        run: |
+          python -m pip install build twine
+          python -m build "$PACKAGE" --outdir dist
+          python -m twine check --strict dist/*
+
+      - name: Publish on TestPyPI
+        if: github.event_name == 'workflow_dispatch' && inputs.index == 'testpypi'
+        uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          repository-url: https://test.pypi.org/legacy/
+
+      - name: Publish on PyPI
+        if: github.event_name == 'push' || inputs.index == 'pypi'
+        uses: pypa/gh-action-pypi-publish@release/v1
