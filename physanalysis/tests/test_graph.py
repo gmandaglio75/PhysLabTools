@@ -391,7 +391,10 @@ def test_asymmetric_fit_with_equal_sides_matches_symmetric_fit():
     errors = np.vstack([np.full(12, 0.5), np.full(12, 0.5 + 1e-12)])
     asymmetric = Graph1D(x, y, yerr=errors).Fit(pol1)
     symmetric = Graph1D(x, y, yerr=0.5).Fit(pol1)
-    np.testing.assert_allclose(asymmetric.parameters, symmetric.parameters, rtol=1e-9)
+    # The minimizer stops at relative changes of about 1.5e-8 (xtol of curve_fit),
+    # which differ between platforms: compare in units of the parameter errors
+    difference = np.abs(asymmetric.parameters - symmetric.parameters)
+    assert np.all(difference < 1e-6 * symmetric.errors)
     np.testing.assert_allclose(asymmetric.errors, symmetric.errors, rtol=1e-6)
 
 
