@@ -52,7 +52,7 @@
 7. **Order of four-vectors.** The energy is the first component; in `TLorentzVector` it is the last.
 8. **Operations.** `scale`, `rebin` and `normalize` create a new histogram, unless `inplace=True`.
 9. **`Integral` of points.** `Graph1D.Integral` is the area between the line and the x axis; `TGraph::Integral` is that of the polygon obtained by closing the line.
-10. **Points with errors on x.** `Graph1D.Fit` uses ODR, ROOT the effective variance: with nonlinear functions the results can differ slightly.
+10. **Points with errors on x.** `Graph1D.Fit` uses ODR, ROOT the effective variance: with nonlinear functions the results can differ slightly. The [seventh notebook](https://github.com/gmandaglio75/PhysLabTools/blob/main/notebooks_eng/07_brewster_reflection.ipynb) compares them.
 11. **`GetRandom` of points.** `Graph1D` has it, `TGraph` does not.
 12. **Active canvas.** `Draw()` uses the active canvas as in ROOT, but without a canvas it opens a new figure each time. In Jupyter the canvas stays active only until the end of the cell: in the next one call `c.cd()`.
 

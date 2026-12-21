@@ -67,6 +67,11 @@ Teaching notebooks, in English ([`notebooks_eng`](notebooks_eng/)) and Italian
 - The plateau curve of a scintillator ([English](notebooks_eng/06_scintillator_efficiency.ipynb),
   [Italian](notebooks_ita/06_efficienza_scintillatore.ipynb)): fitting an efficiency
   with the binomial likelihood, starting values, local minima, the working voltage.
+- Reflection from glass and Brewster's angle ([English](notebooks_eng/07_brewster_reflection.ipynb),
+  [Italian](notebooks_ita/07_riflessione_brewster.ipynb)): a function whose domain depends
+  on a parameter, limits and starting values, the chi-square without and with errors on
+  x and y. A reanalysis of an exercise from the book by Vasi, Wanderlingh and Mandaglio,
+  *Open Source Tools for Physics Data Analysis* (Springer, 2026).
 
 ## Tests
 
