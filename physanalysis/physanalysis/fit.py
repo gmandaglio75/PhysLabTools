@@ -516,7 +516,9 @@ def _likelihood_covariance(nll, params, bounds):
         cov = _hessian_along_directions(_shifted_along(nll, params, steps), H)
     if cov is None:
         return None
-    cov = cov * np.outer(steps, steps)
+    # The inversion leaves rounding asymmetries, larger when the entries span
+    # many orders of magnitude: a covariance must be exactly symmetric.
+    cov = 0.5 * (cov + cov.T) * np.outer(steps, steps)
     if not np.all(np.isfinite(cov)) or np.any(np.diag(cov) <= 0.0):
         return None
     return cov
@@ -714,6 +716,9 @@ class Fit:
     def _store(self, values, covariance):
         """Store the result for the free parameters; fixed ones have no error."""
         self.parameters = self._expand(values)
+        if covariance is not None:
+            covariance = np.asarray(covariance, dtype=float)
+            covariance = 0.5 * (covariance + covariance.T)
         self.covariance = covariance
         if self._free is not None and covariance is not None:
             full = np.zeros((self._free.size, self._free.size))

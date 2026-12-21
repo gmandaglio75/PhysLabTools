@@ -1,5 +1,10 @@
 """physanalysis — Physics analysis toolkit built on NumPy and SciPy.
 
+Fixed in 0.12.2
+---------------
+- Fits: the parameter covariance is made exactly symmetric; rounding in the
+  inversion could make a fit stop with "parameter_covariance must be symmetric"
+
 Fixed in 0.12.1
 ---------------
 - ``Efficiency.Fit``: a clear message when the starting values leave [0, 1]
@@ -68,7 +73,7 @@ from importlib.metadata import PackageNotFoundError, version
 try:
     __version__ = version("physanalysis")
 except PackageNotFoundError:
-    __version__ = "0.12.1"
+    __version__ = "0.12.2"
 
 # --- Core (unchanged from 0.3.0) ---
 from .random import GetRandom, GetRandom2D

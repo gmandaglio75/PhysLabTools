@@ -163,3 +163,28 @@ def test_errors_with_a_polynomial_far_from_zero():
     assert far.errors is not None
     np.testing.assert_allclose(far.errors[:3], near.errors[:3], rtol=0.01)
     np.testing.assert_allclose(far.parameters[:3], near.parameters[:3] + [0, 930, 0], rtol=1e-4)
+
+
+def test_likelihood_covariance_is_exactly_symmetric():
+    # Inverting a Hessian whose entries span many orders of magnitude leaves
+    # rounding asymmetries; FitStatistics refuses an asymmetric covariance.
+    from physanalysis.fit import _likelihood_covariance
+
+    rng = np.random.default_rng(3)
+    n = 10
+    basis = np.linalg.qr(rng.normal(size=(n, n)))[0]
+    scales = np.logspace(-3, 3, n)
+    hessian = basis @ np.diag(np.logspace(0, 6, n)) @ basis.T
+    hessian = hessian / np.outer(scales, scales)
+    center = rng.normal(size=n) * scales
+
+    def nll(p):
+        d = p - center
+        return 0.5 * d @ hessian @ d
+
+    for _ in range(5):
+        start = center + 1e-9 * scales * rng.normal(size=n)
+        covariance = _likelihood_covariance(nll, start, [(None, None)] * n)
+        assert covariance is not None
+        np.testing.assert_array_equal(covariance, covariance.T)
+        center = rng.normal(size=n) * scales
