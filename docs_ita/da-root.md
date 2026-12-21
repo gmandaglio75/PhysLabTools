@@ -52,7 +52,7 @@
 7. **Ordine dei quadrivettori.** L'energia è la prima componente; in `TLorentzVector` è l'ultima.
 8. **Operazioni.** `scale`, `rebin` e `normalize` creano un nuovo istogramma, salvo `inplace=True`.
 9. **`Integral` dei punti.** `Graph1D.Integral` è l'area tra la spezzata e l'asse x; `TGraph::Integral` è quella del poligono che si ottiene chiudendo la spezzata.
-10. **Punti con errori su x.** `Graph1D.Fit` usa l'ODR, ROOT la varianza efficace: con funzioni non lineari i risultati possono differire leggermente.
+10. **Punti con errori su x.** `Graph1D.Fit` usa l'ODR, ROOT la varianza efficace: con funzioni non lineari i risultati possono differire leggermente. Il [settimo notebook](../notebooks_ita/07_riflessione_brewster.ipynb) li confronta.
 11. **`GetRandom` dei punti.** `Graph1D` ce l'ha, `TGraph` no.
 12. **Canvas attiva.** `Draw()` usa la canvas attiva come in ROOT, ma senza una canvas apre ogni volta una figura nuova. In Jupyter la canvas resta attiva solo fino alla fine della cella: nella successiva chiama `c.cd()`.
 

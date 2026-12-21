@@ -52,6 +52,7 @@ NOTEBOOKS = {
     "04_decadimento_muone.ipynb": "04_muon_decay.ipynb",
     "05_spettro_gamma.ipynb": "05_gamma_spectrum.ipynb",
     "06_efficienza_scintillatore.ipynb": "06_scintillator_efficiency.ipynb",
+    "07_riflessione_brewster.ipynb": "07_brewster_reflection.ipynb",
 }
 BLOCKS = re.compile(r"^```python\n(.*?)^```", re.DOTALL | re.MULTILINE)
 

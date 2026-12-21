@@ -136,6 +136,8 @@ chi2/ndf = 4.8/7, p-value = 0.69
 
 Con `method="chi2"` si forza il chi quadro anche quando ci sono errori su x.
 
+Il [settimo notebook](../notebooks_ita/07_riflessione_brewster.ipynb) mostra su una curva non lineare quanto cambiano il chi quadro e gli errori dei parametri aggiungendo gli errori su x, e confronta ODR con la varianza efficace di ROOT.
+
 ## Residui e pull
 
 Un buon fit lascia **pull**, cioè scarti divisi per l'errore, distribuiti attorno a zero e quasi tutti tra −2 e 2. Si vedono bene sotto il grafico, con `CanvasSplit`:

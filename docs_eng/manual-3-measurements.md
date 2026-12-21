@@ -136,6 +136,8 @@ chi2/ndf = 4.8/7, p-value = 0.69
 
 With `method="chi2"` the chi-square is forced even when there are errors on x.
 
+The [seventh notebook](https://github.com/gmandaglio75/PhysLabTools/blob/main/notebooks_eng/07_brewster_reflection.ipynb) shows on a nonlinear curve how much the chi-square and the parameter errors change when the errors on x are added, and compares ODR with ROOT's effective variance.
+
 ## Residuals and pulls
 
 A good fit leaves **pulls**, residuals divided by the error, scattered around zero and nearly all between −2 and 2. They are easy to see below the plot, with `CanvasSplit`:
