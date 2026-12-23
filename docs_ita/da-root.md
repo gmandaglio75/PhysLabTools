@@ -32,6 +32,7 @@
 | `TCanvas c("c", "titolo")`, `c.cd()`, `c.Divide(2, 1)`, `c.cd(2)` | `c = Canvas("titolo")`, gli altri identici |
 | `c.SetLogy()`, `c.SaveAs("a.pdf")`, `c.Clear()`, `c.Draw()` | `c.logy()`, `c.save("a.pdf")`, `c.clear()`, `c.show()` |
 | `gPad` | `active_canvas()` |
+| `gROOT->SetStyle("...")`, `~/.rootlogon.C` | `set_style("root")`: vedi [Grafici](grafici.md) |
 | `THStack`, `TLegend` | `HistStack`, `Legend` |
 | `TLorentzVector` | `LorentzVector`, o array `(E, px, py, pz)` |
 | `TGenPhaseSpace` | `GenPhaseSpace` |

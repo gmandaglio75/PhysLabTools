@@ -41,8 +41,8 @@ class HistWidget:
         Must expose ``.counts``, ``.edges``, and optionally ``.sumw2``.
     max_rebin : int, default 16
         Maximum rebin factor available via the slider.
-    style : str, default "default"
-        physcanvas style preset.
+    style : str, optional
+        physcanvas style preset. If omitted, the one chosen with :func:`set_style`.
     width, height : int
         Figure size in pixels.
     title : str, optional
@@ -55,7 +55,7 @@ class HistWidget:
         histogram,
         *,
         max_rebin: int = 16,
-        style: str = "default",
+        style: str | None = None,
         width: int = 700,
         height: int = 500,
         title: str = "",

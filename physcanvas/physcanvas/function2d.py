@@ -50,8 +50,9 @@ class Function2D(Drawable):
         Grid points along x.
     ny : int, default 300
         Grid points along y.
-    cmap : str, default "viridis"
-        Matplotlib colormap name.
+    cmap : str, optional
+        Matplotlib colormap name. If omitted, the one of the style
+        (``"viridis"``, unless the style sets another).
     label : str, optional
     style : Style, optional
     """
@@ -67,7 +68,7 @@ class Function2D(Drawable):
         parameters=None,
         nx: int = 300,
         ny: int = 300,
-        cmap: str = "viridis",
+        cmap: str | None = None,
         label=None,
         style=None,
     ):
@@ -90,7 +91,7 @@ class Function2D(Drawable):
         self._parameters = () if parameters is None else tuple(parameters)
         self._nx = self._pos_int(nx, "nx")
         self._ny = self._pos_int(ny, "ny")
-        self._cmap = str(cmap)
+        self._cmap = None if cmap is None else str(cmap)
         self._colorbar_label: str | None = None
         self._vmin: float | None = None
         self._vmax: float | None = None

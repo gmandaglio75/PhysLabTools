@@ -371,7 +371,7 @@ load_histogram2d(path)
 ### Canvas
 
 ```text
-Canvas(name=None, *, width=800, height=600, style='default', ax=None, palette=None)
+Canvas(name=None, *, width=800, height=600, style=None, ax=None, palette=None)
     .cd(pad=None)
     .Divide(columns, rows=1)
     .clear()
@@ -396,7 +396,7 @@ Canvas(name=None, *, width=800, height=600, style='default', ax=None, palette=No
     .close()
     attributes: name, axes
 
-CanvasSplit(name='', *, ratio=0.3, width=800, height=700, style='default', hspace=0.0, top_title='')
+CanvasSplit(name='', *, ratio=0.3, width=800, height=700, style=None, hspace=0.0, top_title='')
     .x_title(text)
     .save(*args, **kwargs)
     .show()
@@ -433,7 +433,7 @@ Drawable(*, label=None, style=None)
 HistPlot(histogram, *, label=None, style=None)
     attributes: histogram
 
-Hist2DPlot(histogram, *, label=None, style=None, cmap='viridis')
+Hist2DPlot(histogram, *, label=None, style=None, cmap=None)
     .colormap(name)
     .colorbar_title(text)
     attributes: histogram, cmap, colorbar_label
@@ -459,7 +459,7 @@ Function(model, xmin, xmax, *, parameters=None, npoints=500, label=None, style=N
     properties: parameters, n_points
     attributes: model, xmin, xmax
 
-Function2D(model, xmin, xmax, ymin, ymax, *, parameters=None, nx=300, ny=300, cmap='viridis', label=None, style=None)
+Function2D(model, xmin, xmax, ymin, ymax, *, parameters=None, nx=300, ny=300, cmap=None, label=None, style=None)
     .colormap(name)
     .colorbar_title(text)
     .clim(vmin, vmax)
@@ -533,6 +533,7 @@ Text(x, y, text, *, coordinates='data', label=None, style=None)
 Style(color=None, alpha=1.0, line_color=None, line_style='-', line_width=1.8, marker_color=None, marker=None, marker_size=6.0, fill_color=None, fill_alpha=None, error_color=None, error_line_width=1.0, capsize=2.0)
     .updated(**changes)
 
+set_style(name='default', changes=None)
 style_preset(name)
 available_styles()
 
@@ -561,11 +562,11 @@ export_html(canvas_or_fig, path, *, title='physcanvas figure', interactive=True,
 export_svg(canvas_or_fig, path, **kwargs)
 export_multi(canvas_or_fig, stem, *, formats=None, dpi=300, **kwargs)
 
-ScanAnimation(scans, *, title='', x_label='Parameter', y_label='−2 Δ ln L', fps=5, figsize=(7, 5), style='default')
+ScanAnimation(scans, *, title='', x_label='Parameter', y_label='−2 Δ ln L', fps=5, figsize=(7, 5), style=None)
     .to_gif(path, *, max_frames=None)
     attributes: scans, title, x_label, y_label, fps, figsize, style
 
-HistWidget(histogram, *, max_rebin=16, style='default', width=700, height=500, title='', x_label='', y_label='Counts')
+HistWidget(histogram, *, max_rebin=16, style=None, width=700, height=500, title='', x_label='', y_label='Counts')
     .to_canvas(rebin=1, x_min=None, x_max=None, log_y=False, option='EHF')
     .show()
 ```

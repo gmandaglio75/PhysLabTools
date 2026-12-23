@@ -45,7 +45,7 @@ class HistPlot(Drawable):
         )
 
 class Hist2DPlot(Drawable):
-    def __init__(self, histogram, *, label=None, style=None, cmap="viridis"):
+    def __init__(self, histogram, *, label=None, style=None, cmap=None):
         super().__init__(label=label, style=style)
         for name in ("counts", "xedges", "yedges"):
             if not hasattr(histogram, name):

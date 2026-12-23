@@ -12,7 +12,7 @@ from matplotlib.figure import Figure
 from .legend import Legend
 from .graph import Graph, GraphErrors
 from .histogram import Hist2DPlot, HistPlot
-from .style import style_preset
+from .style import _resolve
 
 
 class _StyledFigure(Figure):
@@ -114,9 +114,10 @@ class Canvas:
         Axes title.
     width, height : int
         Figure size in pixels (ignored when *ax* is supplied).
-    style : str, default "default"
+    style : str, optional
         physcanvas style preset (``"default"``, ``"publication"``,
-        ``"lecture"``, ``"root"``, ``"atlas"``, ``"cms"``, ``"minimal"``).
+        ``"lecture"``, ``"root"``, ``"atlas"``, ``"cms"``, ``"minimal"``,
+        ``"nab"``). If omitted, the one chosen with :func:`set_style`.
     ax : matplotlib.axes.Axes, optional
         Attach to an existing Axes instead of creating a new figure. The
         canvas becomes active only after :meth:`cd`.
@@ -139,12 +140,12 @@ class Canvas:
         *,
         width=800,
         height=600,
-        style="default",
+        style=None,
         ax=None,
         palette=None,
     ):
         self.name = name
-        self._style_name, self._style = style, style_preset(style)
+        self._style_name, self._style = style, _resolve(style)
         self._rc = None
         self._owner = ax is None  # of the figure
         self._pads = []
@@ -519,7 +520,7 @@ class Canvas:
 
     @_styled
     def tight_layout(self) -> "Canvas":
-        if not self._pads:  # pads are already arranged automatically
+        if not self.figure.get_constrained_layout():  # already arranged
             self.figure.tight_layout()
         return self
 
