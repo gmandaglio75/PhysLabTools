@@ -362,8 +362,8 @@ class ScanAnimation:
     x_label, y_label : str, optional
     fps : int, default 5
     figsize : tuple, default (7, 5)
-    style : str, default "default"
-        physcanvas style preset.
+    style : str, optional
+        physcanvas style preset. If omitted, the one chosen with :func:`set_style`.
     """
 
     def __init__(
@@ -375,7 +375,7 @@ class ScanAnimation:
         y_label: str = "−2 Δ ln L",
         fps: int = 5,
         figsize: tuple[int, int] = (7, 5),
-        style: str = "default",
+        style: str | None = None,
     ):
         self.scans = list(scans)
         self.title = title
@@ -416,7 +416,7 @@ class ScanAnimation:
         import io
 
         from .canvas import load_backend
-        from .style import style_preset
+        from .style import _resolve
 
         scans = self.scans
         if max_frames is not None and len(scans) > max_frames:
@@ -429,7 +429,7 @@ class ScanAnimation:
 
         frames = []
         load_backend()
-        with plt.rc_context(style_preset(self.style)):
+        with plt.rc_context(_resolve(self.style)):
             for i, (x, dnll) in enumerate(scans):
                 fig, ax = plt.subplots(figsize=self.figsize)
                 # Draw all scans up to and including frame i

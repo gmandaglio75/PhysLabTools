@@ -123,7 +123,7 @@ with Canvas() as c:
 ```python
 from physcanvas import Palette, Style, available_styles, style_preset
 
-available_styles()                       # default, publication, lecture, root, atlas, cms, minimal
+available_styles()                       # default, publication, lecture, root, atlas, cms, minimal, nab
 style_preset("lecture")                  # parametri di Matplotlib
 Palette.available()                      # okabe_ito, wong, atlas, cms, tab10, grayscale
 
@@ -137,11 +137,36 @@ Palette.colors("cms")                    # l'elenco dei colori
 ```
 
 - `lecture` ha caratteri grandi, adatti alla proiezione. `okabe_ito` è distinguibile anche da chi è daltonico.
-- Gli stili `atlas` e `cms` imitano solo l'aspetto: non usare i nomi delle collaborazioni su dati che non sono loro.
+- Gli stili `atlas`, `cms` e `nab` imitano solo l'aspetto: non usare i nomi delle collaborazioni su dati che non sono loro.
 
 Ogni oggetto si modifica con metodi concatenabili: `color`, `alpha`, `line_color`, `line_style`, `line_width`, `marker_color`, `marker_style`, `marker_size`, `fill_color`, `fill_alpha`, `error_color`, `error_width`, `error_capsize`, `set_label`.
 
 `Style` raccoglie le stesse impostazioni, per riusarle: `HistPlot(h, style=Style(color="navy", line_width=2))`. I nomi sono gli stessi dei metodi, tranne `marker` (simbolo), `capsize` ed `error_line_width`. Un oggetto `Style` non si modifica: `updated(...)` ne crea uno nuovo.
+
+### Uno stile per tutte le figure
+
+`set_style` fa quello che in ROOT fa `gROOT->SetStyle`: si chiama una volta, all'inizio, e vale per tutte le figure successive, comprese quelle di `h.Draw()` e di Matplotlib.
+
+```python
+from physcanvas import set_style
+
+set_style("nab")                         # caratteri grandi, cornice spessa, tacche su tutti i lati
+set_style("nab", {"font.size": 20})      # con qualche parametro di Matplotlib cambiato
+h.Draw("E")
+set_style()                              # torna alla situazione iniziale
+```
+
+- Una canvas con `style=` usa solo il suo stile, non quello della sessione.
+- Lo stile `nab` viene dal `rootlogon.C` della collaborazione Nab, con la sua scala di colori per gli istogrammi 2D. La scala non è uniforme e può mostrare bordi che nei dati non ci sono: per i risultati è meglio `.colormap("viridis")`.
+
+Per averlo sempre, come con `~/.rootlogon.C`, crea il file `~/.ipython/profile_default/startup/physcanvas.py`, che IPython e Jupyter eseguono all'avvio:
+
+```text
+from physcanvas import set_style
+set_style("nab")
+```
+
+Chi riceve un tuo notebook non ha quel file: se l'aspetto conta, scrivi `set_style` anche nel notebook.
 
 ## Oggetti e opzioni
 

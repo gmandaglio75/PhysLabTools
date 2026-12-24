@@ -37,7 +37,7 @@ import matplotlib.pyplot as plt
 from matplotlib.ticker import Formatter
 
 from .canvas import Canvas, _StyledFigure, _enter_style, _exit_style, _show, load_backend
-from .style import style_preset
+from .style import _resolve
 
 
 class _HideLabel(Formatter):
@@ -125,8 +125,9 @@ class CanvasSplit:
         0.3 means the bottom pad is 30 % tall.
     width, height : int
         Figure size in pixels.
-    style : str, default "default"
-        physcanvas style preset applied to both axes.
+    style : str, optional
+        physcanvas style preset applied to both axes. If omitted, the one
+        chosen with :func:`set_style`.
     hspace : float, default 0.0
         Vertical space between the two pads. 0 gives a shared spine.
     top_title : str, optional
@@ -140,7 +141,7 @@ class CanvasSplit:
         ratio: float = 0.3,
         width: int = 800,
         height: int = 700,
-        style: str = "default",
+        style: str | None = None,
         hspace: float = 0.0,
         top_title: str = "",
     ):
@@ -148,7 +149,7 @@ class CanvasSplit:
             raise ValueError("ratio must lie strictly between 0 and 1.")
 
         self._name = name
-        self._style = style_preset(style)
+        self._style = _resolve(style)
         self._rc = None
         load_backend()
         with mpl.rc_context(self._style):
@@ -159,6 +160,7 @@ class CanvasSplit:
             figsize=(width / 100, height / 100),
             num=self._name or None,
             clear=True,
+            layout="none",  # an automatic one would separate the pads
             FigureClass=_SplitFigure,
         )
         self.figure._style = self._style

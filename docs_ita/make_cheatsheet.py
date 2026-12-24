@@ -77,7 +77,7 @@ SECTIONS = {
             "ScanPlot", "ParameterScan", "PullPlot", "StatsBox"]),
         ("Primitive", "Primitives", ["Line", "HLine", "VLine", "Arrow", "Box", "Band", "Text"]),
         ("Stile e legenda", "Style and legend", [
-            "Style", "style_preset", "available_styles", "Palette", "Legend"]),
+            "Style", "set_style", "style_preset", "available_styles", "Palette", "Legend"]),
         ("Esportazione e animazioni", "Export and animations", [
             "export_html", "export_svg", "export_multi", "ScanAnimation", "HistWidget"]),
     ],

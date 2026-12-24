@@ -1,5 +1,10 @@
 """physcanvas — ROOT-inspired plotting on top of Matplotlib.
 
+New in 0.7.0
+------------
+- :func:`set_style` chooses the style of all the figures, as ``gROOT->SetStyle``
+- ``"nab"`` style and color map, from the rootlogon.C of the Nab collaboration
+
 Fixed in 0.6.1
 --------------
 - :class:`CanvasSplit` leaves out a label of the lower pad that would overlap
@@ -38,7 +43,7 @@ from importlib.metadata import PackageNotFoundError, version
 try:
     __version__ = version("physcanvas")
 except PackageNotFoundError:
-    __version__ = "0.6.1"
+    __version__ = "0.7.0"
 
 # --- 0.1.0 / 0.2.0 ---
 from .canvas import Canvas, active_canvas, set_interactive
@@ -54,7 +59,7 @@ from .stats_box import StatsBox
 from .legend import Legend
 from .palette import Palette
 from .primitives import Arrow, Band, Box, HLine, Line, Text, VLine
-from .style import Style, available_styles, style_preset
+from .style import Style, available_styles, set_style, style_preset
 
 # --- 0.3.0 ---
 from .syst_band import SystematicBandPlot
@@ -103,6 +108,7 @@ __all__ = [
     "Palette",
     "Style",
     "available_styles",
+    "set_style",
     "style_preset",
 
     # --- 0.3.0 ---

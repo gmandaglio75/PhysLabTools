@@ -2,6 +2,9 @@
 from __future__ import annotations
 from dataclasses import dataclass, replace
 
+import matplotlib as mpl
+from matplotlib.colors import LinearSegmentedColormap
+
 
 @dataclass(frozen=True)
 class Style:
@@ -130,7 +133,51 @@ _PRESETS: dict[str, dict] = {
         "figure.dpi": 100,
         "savefig.dpi": 150,
     },
+    # --- NEW in 0.7.0 ---
+    "nab": {
+        # From the rootlogon.C of the Nab collaboration (P. Alonzi): large serif
+        # labels, thick frame, ticks inward on all 4 sides, white-to-red colors
+        "font.family": "serif",
+        "font.serif": ["STIXGeneral", "Times New Roman", "Times", "DejaVu Serif"],
+        "mathtext.fontset": "stix",
+        "font.size": 18,
+        "axes.labelsize": 22,
+        "axes.titlesize": 20,
+        "xtick.labelsize": 20,
+        "ytick.labelsize": 20,
+        "legend.fontsize": 17,
+        "legend.frameon": False,
+        "axes.linewidth": 1.6,
+        "lines.linewidth": 1.8,
+        "xtick.direction": "in",
+        "ytick.direction": "in",
+        "xtick.top": True,
+        "ytick.right": True,
+        "xtick.major.size": 8,
+        "ytick.major.size": 8,
+        "xtick.minor.size": 4,
+        "ytick.minor.size": 4,
+        "xtick.minor.visible": True,
+        "ytick.minor.visible": True,
+        "image.cmap": "nab",
+        "figure.figsize": (8, 6),
+        # Margins that leave room for the labels; the fixed ones are for CanvasSplit
+        "figure.constrained_layout.use": True,
+        "figure.subplot.left": 0.15,
+        "figure.subplot.right": 0.95,
+        "figure.subplot.bottom": 0.14,
+        "figure.subplot.top": 0.95,
+        "savefig.dpi": 300,
+    },
 }
+
+# Color map of the same rootlogon.C: white, cyan, blue, green, yellow, red, black
+mpl.colormaps.register(LinearSegmentedColormap.from_list("nab", [
+    (0.00, (1.00, 1.00, 1.00)), (0.10, (0.00, 0.97, 0.97)),
+    (0.25, (0.00, 0.30, 0.97)), (0.45, (0.00, 0.40, 0.00)),
+    (0.60, (0.97, 0.97, 0.00)), (0.75, (0.97, 0.00, 0.00)),
+    (0.98, (0.10, 0.00, 0.00)), (1.00, (0.10, 0.00, 0.00)),
+], N=999), force=True)
 
 
 def style_preset(name: str) -> dict:
@@ -147,4 +194,50 @@ def available_styles() -> tuple:
     return tuple(_PRESETS)
 
 
-__all__ = ["Style", "style_preset", "available_styles"]
+# ---------------------------------------------------------------------------
+# Style of the session
+# ---------------------------------------------------------------------------
+
+_session = style_preset("default")  # of the canvases without a style
+_original = {}  # Matplotlib settings replaced by set_style
+
+
+def set_style(name: str = "default", changes: dict | None = None) -> None:
+    """Choose the style of all the following figures, as ``gROOT->SetStyle``.
+
+    It applies to every canvas created without ``style=``, to ``Draw()`` of
+    physanalysis and to plain Matplotlib figures. Call it once, at the
+    beginning. ``set_style()`` goes back to the initial situation.
+
+    Parameters
+    ----------
+    name : str, default "default"
+        physcanvas style preset. ``"default"`` leaves plain Matplotlib figures
+        as they are.
+    changes : dict, optional
+        Matplotlib settings that replace those of the preset, such as
+        ``{"font.size": 20}``.
+    """
+    global _session
+    changes = dict(changes or {})
+    session = {**style_preset(name), **changes}
+    mpl.RcParams(session)  # fail before changing anything
+    mpl.rcParams.update(_original)
+    _original.clear()
+    shared = changes if str(name).lower() == "default" else session
+    _original.update({key: mpl.rcParams[key] for key in shared})
+    mpl.rcParams.update(shared)
+    _session = session
+
+
+def _resolve(style):
+    """Settings of a canvas: a preset, or the style of the session if ``None``.
+
+    A preset given by name does not inherit from the style of the session.
+    """
+    if style is None:
+        return dict(_session)
+    return {**_original, **style_preset(style)}
+
+
+__all__ = ["Style", "set_style", "style_preset", "available_styles"]
