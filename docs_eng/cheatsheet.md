@@ -393,6 +393,8 @@ Canvas(name=None, *, width=800, height=600, style=None, ax=None, palette=None)
     .tight_layout()
     .save(filename, **kwargs)
     .show(**kwargs)
+    .update(pause=0.01)
+    .animate(frame, frames, *, interval=50, repeat=False)
     .close()
     attributes: name, axes
 

@@ -8,7 +8,7 @@ independent packages, each of which can be installed and used on its own:
 | Package | Version | Description |
 |---|---|---|
 | [`physanalysis`](physanalysis/) | 0.12.2 | Physics analysis toolkit: histograms, fits, random generation, kinematics |
-| [`physcanvas`](physcanvas/) | 0.7.0 | ROOT-inspired physics plotting on top of Matplotlib |
+| [`physcanvas`](physcanvas/) | 0.8.0 | ROOT-inspired physics plotting on top of Matplotlib |
 
 Some `physcanvas` features, such as computing a `ParameterScan` from a fit, use
 `physanalysis` when it is installed.
@@ -72,6 +72,9 @@ Teaching notebooks, in English ([`notebooks_eng`](notebooks_eng/)) and Italian
   on a parameter, limits and starting values, the chi-square without and with errors on
   x and y. A reanalysis of an exercise from the book by Vasi, Wanderlingh and Mandaglio,
   *Open Source Tools for Physics Data Analysis* (Springer, 2026).
+- Animation ([English](notebooks_eng/08_animation.ipynb),
+  [Italian](notebooks_ita/08_animazione.ipynb)): plots that update, from drawing games
+  to a small online monitor for a data acquisition system, in Python and in ROOT.
 
 ## Tests
 

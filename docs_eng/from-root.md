@@ -32,6 +32,7 @@
 | `TCanvas c("c", "title")`, `c.cd()`, `c.Divide(2, 1)`, `c.cd(2)` | `c = Canvas("title")`, the others are the same |
 | `c.SetLogy()`, `c.SaveAs("a.pdf")`, `c.Clear()`, `c.Draw()` | `c.logy()`, `c.save("a.pdf")`, `c.clear()`, `c.show()` |
 | `gPad` | `active_canvas()` |
+| `c.Update(); gSystem->ProcessEvents();` | `c.update()`: see [Plots](plots.md#plots-that-update) |
 | `gROOT->SetStyle("...")`, `~/.rootlogon.C` | `set_style("root")`: see [Plots](plots.md) |
 | `THStack`, `TLegend` | `HistStack`, `Legend` |
 | `TLorentzVector` | `LorentzVector`, or arrays `(E, px, py, pz)` |

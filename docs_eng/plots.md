@@ -66,6 +66,45 @@ physcanvas.set_interactive(False)        # back to the behavior of Matplotlib
 - **The `with` block** closes the figure at the end: in the terminal, use the canvas without `with`.
 - **In scripts** leave it off: in interactive mode `plt.show()` does not wait, and the script ends by closing the windows. In Jupyter it is not needed.
 
+### Plots that update
+
+`c.update()` redraws the canvas while the program goes on, for example during data taking. `c.animate()` prepares an animation whose frames are already known, and saves it as a GIF.
+
+```python
+import numpy as np
+from physanalysis import Histogram1D
+from physcanvas import Canvas
+
+rng = np.random.default_rng(1)
+h = Histogram1D(bins=50, range=(0, 10))
+c = Canvas("Data taking")
+for _ in range(10):
+    h.fill(rng.normal(5, 1, 100))        # the new data
+    h.Draw("HIST")
+    if not c.update(0.05):               # window closed: stop
+        break
+c.show()
+
+c = Canvas("Wave")
+c.x_range(0, 10).y_range(-1, 1)
+x = np.linspace(0, 10, 200)
+line, = c.axes.plot([], [])
+animation = c.animate(lambda n: line.set_data(x[:n], np.sin(x[:n])), range(0, 201, 20))
+animation.save("wave.gif")
+c.show()
+```
+
+| Method | Use |
+|---|---|
+| `update(pause=0.01)` | shows the canvas as it is now and gives the window `pause` seconds to respond, as `c->Update()` followed by `gSystem->ProcessEvents()`. Returns `False` if the window was closed |
+| `animate(frame, frames, interval=50, repeat=False)` | `frame(i)` changes the canvas for frame `i`; `interval` is in milliseconds. Returns the animation, which is saved with `save("file.gif")` |
+
+- **In Jupyter** `update` replaces the output of the cell, including the lines already printed, and always returns `True`: put a limit on the loop. The animation appears as a GIF.
+- **`frame` must depend only on `i`**: it is run again from the beginning to show and to save.
+- **Do not update at every event**: a drawing takes hundredths of a second. A few updates per second are enough.
+
+The [eighth notebook](https://github.com/gmandaglio75/PhysLabTools/blob/main/notebooks_eng/08_animation.ipynb) starts from these examples and builds a small online monitor for a DAQ.
+
 ## `Canvas`, explicitly
 
 With `c.draw(...)` you always see where each drawing goes, whatever the active canvas is: it is the safest way for elaborate plots.
