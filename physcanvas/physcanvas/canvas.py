@@ -9,6 +9,7 @@ import matplotlib.pyplot as plt
 from matplotlib._pylab_helpers import Gcf
 from matplotlib.figure import Figure
 
+from .animation import Animation, is_inline, refresh_inline, refresh_window, window
 from .legend import Legend
 from .graph import Graph, GraphErrors
 from .histogram import Hist2DPlot, HistPlot
@@ -64,7 +65,7 @@ def _reopen(figure):
     Jupyter closes the figures at the end of each cell; a canvas can then be
     completed in the next one.
     """
-    if any(manager.canvas.figure is figure for manager in Gcf.figs.values()):
+    if window(figure) is not None:
         return
     num = max(Gcf.figs, default=0) + 1
     backend = plt._get_backend_mod()
@@ -150,6 +151,8 @@ class Canvas:
         self._owner = ax is None  # of the figure
         self._pads = []
         self._twins = {}
+        self._window = None  # opened by update()
+        self._animation = None
         if ax is None:
             load_backend()
             with mpl.rc_context(self._style):
@@ -546,9 +549,96 @@ class Canvas:
         return self
 
     def show(self, **kwargs) -> "Canvas":
-        """Show the open figures; in Jupyter also a canvas of an earlier cell."""
-        _show(self.figure, **kwargs)
+        """Show the open figures; in Jupyter also a canvas of an earlier cell.
+
+        After :meth:`animate` it shows the animation. A window closed by the
+        user during :meth:`update` is not opened again.
+        """
+        if self._animation is not None and is_inline():
+            from IPython.display import display
+
+            display(self._animation)
+        elif self._window is None or window(self.figure) is not None:
+            _show(self.figure, **kwargs)
         return self
+
+    # ------------------------------------------------------------------
+    # Figures that change — NEW in 0.8.0
+    # ------------------------------------------------------------------
+
+    def update(self, pause: float = 0.01) -> bool:
+        """Show the canvas as it is now and go on, for plots that change.
+
+        It does the work of ``c->Update()`` and ``gSystem->ProcessEvents()``
+        in ROOT: the window opens at the first call and is redrawn at the next
+        ones. In Jupyter the figure replaces the output of the cell.
+
+        Parameters
+        ----------
+        pause : float, default 0.01
+            Seconds left to the window to react to the mouse, at each call.
+
+        Returns
+        -------
+        bool
+            ``False`` if the window was closed, so that ``while c.update():``
+            ends with it. Without a window, as in Jupyter, always ``True``.
+        """
+        if isinstance(pause, bool) or not 0 <= pause < float("inf"):
+            raise ValueError("pause must be a finite, non-negative number of seconds.")
+        if is_inline():
+            refresh_inline(self.figure, pause)
+            return True
+        if window(self.figure) is None:
+            if self._window is not None:  # closed by the user
+                return False
+            _reopen(self.figure)
+        manager = window(self.figure)
+        first, self._window = manager is not self._window, manager
+        refresh_window(self.figure, pause, first=first)
+        return window(self.figure) is not None
+
+    def animate(self, frame, frames, *, interval: float = 50, repeat: bool = False):
+        """Prepare an animation, to be seen with :meth:`show` or saved as a GIF.
+
+        Use it when all the frames are known in advance, and :meth:`update`
+        when the data arrive during the drawing.
+
+        Parameters
+        ----------
+        frame : callable
+            ``frame(i)`` changes the canvas. It should depend only on ``i``,
+            because showing and saving run it again from the first frame.
+        frames : int or sequence
+            Number of frames, or the values to give to ``frame``.
+        interval : float, default 50
+            Milliseconds between two frames.
+        repeat : bool, default False
+            Start again at the end, in the window. A GIF always does.
+
+        Returns
+        -------
+        matplotlib.animation.FuncAnimation
+            ``save("file.gif")`` writes it to a file.
+        """
+        if not callable(frame):
+            raise TypeError("frame must be a function of the frame number.")
+        if not 0 < interval < float("inf"):
+            raise ValueError("interval must be a positive number of milliseconds.")
+        frames = list(range(frames) if isinstance(frames, int) else frames)
+        if not frames:
+            raise ValueError("At least one frame is needed.")
+
+        def draw_frame(value):
+            with self._context():
+                frame(value)
+            return []
+
+        self._animation = Animation(self.figure, draw_frame, frames,
+                                    interval=interval, repeat=repeat)
+        if is_inline():
+            plt.close(self.figure)  # only the animation is shown, not a still figure
+        return self._animation
 
     def close(self) -> None:
         plt.close(self.figure)

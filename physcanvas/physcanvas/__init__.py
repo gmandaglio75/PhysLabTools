@@ -1,5 +1,11 @@
 """physcanvas — ROOT-inspired plotting on top of Matplotlib.
 
+New in 0.8.0
+------------
+- :meth:`Canvas.update` redraws a plot while the data arrive, as
+  ``c->Update()`` with ``gSystem->ProcessEvents()``
+- :meth:`Canvas.animate` animations for the terminal, Jupyter and GIF files
+
 New in 0.7.0
 ------------
 - :func:`set_style` chooses the style of all the figures, as ``gROOT->SetStyle``
@@ -43,7 +49,7 @@ from importlib.metadata import PackageNotFoundError, version
 try:
     __version__ = version("physcanvas")
 except PackageNotFoundError:
-    __version__ = "0.7.0"
+    __version__ = "0.8.0"
 
 # --- 0.1.0 / 0.2.0 ---
 from .canvas import Canvas, active_canvas, set_interactive

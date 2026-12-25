@@ -66,6 +66,45 @@ physcanvas.set_interactive(False)        # torna al comportamento di Matplotlib
 - **Il blocco `with`** chiude la figura alla fine: nel terminale usa la canvas senza `with`.
 - **Negli script** lasciala spenta: con la modalità interattiva `plt.show()` non aspetta, e lo script finisce chiudendo le finestre. In Jupyter non serve.
 
+### Grafici che si aggiornano
+
+`c.update()` ridisegna la canvas mentre il programma continua, per esempio durante una presa dati. `c.animate()` prepara un'animazione i cui fotogrammi sono già noti, e la salva come GIF.
+
+```python
+import numpy as np
+from physanalysis import Histogram1D
+from physcanvas import Canvas
+
+rng = np.random.default_rng(1)
+h = Histogram1D(bins=50, range=(0, 10))
+c = Canvas("Presa dati")
+for _ in range(10):
+    h.fill(rng.normal(5, 1, 100))        # i dati nuovi
+    h.Draw("HIST")
+    if not c.update(0.05):               # finestra chiusa: basta
+        break
+c.show()
+
+c = Canvas("Onda")
+c.x_range(0, 10).y_range(-1, 1)
+x = np.linspace(0, 10, 200)
+line, = c.axes.plot([], [])
+animation = c.animate(lambda n: line.set_data(x[:n], np.sin(x[:n])), range(0, 201, 20))
+animation.save("onda.gif")
+c.show()
+```
+
+| Metodo | Uso |
+|---|---|
+| `update(pause=0.01)` | mostra la canvas com'è adesso e lascia alla finestra `pause` secondi per rispondere, come `c->Update()` seguito da `gSystem->ProcessEvents()`. Restituisce `False` se la finestra è stata chiusa |
+| `animate(frame, frames, interval=50, repeat=False)` | `frame(i)` modifica la canvas per il fotogramma `i`; `interval` è in millisecondi. Restituisce l'animazione, che si salva con `save("file.gif")` |
+
+- **In Jupyter** `update` sostituisce l'output della cella, comprese le righe già stampate, e restituisce sempre `True`: metti un limite al ciclo. L'animazione compare come GIF.
+- **`frame` deve dipendere solo da `i`**: per mostrare e per salvare viene eseguita di nuovo dall'inizio.
+- **Non aggiornare a ogni evento**: un disegno richiede centesimi di secondo. Bastano pochi aggiornamenti al secondo.
+
+L'[ottavo notebook](../notebooks_ita/08_animazione.ipynb) parte da questi esempi e costruisce un piccolo monitor online per una DAQ.
+
 ## `Canvas` in modo esplicito
 
 Con `c.draw(...)` si vede sempre dove finisce ogni disegno, qualunque sia la canvas attiva: è il modo più sicuro per i grafici elaborati.
