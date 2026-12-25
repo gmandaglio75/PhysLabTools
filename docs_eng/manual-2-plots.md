@@ -129,6 +129,18 @@ with Canvas(style="lecture", palette="okabe_ito") as c:
 
 The `okabe_ito` palette can be told apart even with colour blindness. The others are listed by `Palette.available()`.
 
+### One style for the whole session
+
+To avoid repeating `style=` in every canvas, choose the style only once, at the beginning, with `set_style`. It also applies to `h.Draw()` and to Matplotlib figures:
+
+```python
+from physcanvas import set_style
+
+set_style("lecture")      # from here on, all the figures
+h.Draw("E")
+set_style()               # back to the initial style
+```
+
 ## Several pads and log scale
 
 `Divide(columns, rows)` divides the canvas; `cd(n)` picks the pad on which the following commands act. The tails of a distribution are easier to see on a log scale:
@@ -177,6 +189,8 @@ For elaborate plots `c.draw(...)` is safer: you always see where each drawing en
 | Jupyter | without `with` the figure appears by itself; inside `with` call `c.show()` |
 | script | `c.show()`, or `plt.show()` at the end |
 | Python terminal | `physcanvas.set_interactive(True)`: windows open and update at once, as in ROOT |
+
+For a plot that changes while you watch it, as during data taking, see [chapter 9](manual-9-live.md).
 
 For anything `physcanvas` does not offer there is Matplotlib: `c.axes` are its axes and `c.figure` its figure.
 

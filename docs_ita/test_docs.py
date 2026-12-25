@@ -43,6 +43,7 @@ TRANSLATIONS = {
     "manuale-6-statistica.md": "manual-6-statistics.md",
     "manuale-7-cinematica.md": "manual-7-kinematics.md",
     "manuale-8-file.md": "manual-8-files.md",
+    "manuale-9-dal-vivo.md": "manual-9-live.md",
 }
 NEED_ROOT = {"file.md", "files.md", "manuale-8-file.md", "manual-8-files.md"}
 NOTEBOOKS = {

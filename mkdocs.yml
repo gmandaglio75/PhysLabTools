@@ -56,6 +56,7 @@ nav:
       - 6. Statistics: manual-6-statistics.md
       - 7. Kinematics: manual-7-kinematics.md
       - 8. Saving and resuming: manual-8-files.md
+      - 9. Live plots and monitors: manual-9-live.md
   - Histograms: histograms.md
   - Measured points: graphs.md
   - Functions and random numbers: functions.md

@@ -103,7 +103,7 @@ c.show()
 - **`frame` must depend only on `i`**: it is run again from the beginning to show and to save.
 - **Do not update at every event**: a drawing takes hundredths of a second. A few updates per second are enough.
 
-The [eighth notebook](https://github.com/gmandaglio75/PhysLabTools/blob/main/notebooks_eng/08_animation.ipynb) starts from these examples and builds a small online monitor for a DAQ.
+[Chapter 9 of the manual](manual-9-live.md) explains step by step how to build a live plot. The [eighth notebook](https://github.com/gmandaglio75/PhysLabTools/blob/main/notebooks_eng/08_animation.ipynb) starts from these examples and builds a small online monitor for a DAQ.
 
 ## `Canvas`, explicitly
 

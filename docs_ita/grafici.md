@@ -103,7 +103,7 @@ c.show()
 - **`frame` deve dipendere solo da `i`**: per mostrare e per salvare viene eseguita di nuovo dall'inizio.
 - **Non aggiornare a ogni evento**: un disegno richiede centesimi di secondo. Bastano pochi aggiornamenti al secondo.
 
-L'[ottavo notebook](../notebooks_ita/08_animazione.ipynb) parte da questi esempi e costruisce un piccolo monitor online per una DAQ.
+Il [capitolo 9 del manuale](manuale-9-dal-vivo.md) spiega come costruire un grafico dal vivo passo per passo. L'[ottavo notebook](../notebooks_ita/08_animazione.ipynb) parte da questi esempi e costruisce un piccolo monitor online per una DAQ.
 
 ## `Canvas` in modo esplicito
 

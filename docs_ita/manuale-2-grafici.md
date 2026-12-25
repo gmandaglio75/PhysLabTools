@@ -129,6 +129,18 @@ with Canvas(style="lecture", palette="okabe_ito") as c:
 
 La tavolozza `okabe_ito` si distingue anche in caso di daltonismo. Le altre sono elencate da `Palette.available()`.
 
+### Uno stile per tutta la sessione
+
+Per non ripetere `style=` in ogni canvas, scegli lo stile una volta sola, all'inizio, con `set_style`. Vale anche per `h.Draw()` e per le figure di Matplotlib:
+
+```python
+from physcanvas import set_style
+
+set_style("lecture")      # da qui in poi tutte le figure
+h.Draw("E")
+set_style()               # torna allo stile iniziale
+```
+
 ## Più riquadri e scala logaritmica
 
 `Divide(colonne, righe)` divide la canvas; `cd(n)` sceglie il riquadro su cui agiscono i comandi successivi. Le code di una distribuzione si vedono meglio in scala logaritmica:
@@ -177,6 +189,8 @@ Per i grafici elaborati è più sicuro `c.draw(...)`: si vede sempre dove finisc
 | Jupyter | senza `with` la figura compare da sola; dentro `with` chiama `c.show()` |
 | script | `c.show()`, oppure `plt.show()` alla fine |
 | terminale Python | `physcanvas.set_interactive(True)`: le finestre si aprono e si aggiornano subito, come in ROOT |
+
+Per un grafico che cambia mentre lo guardi, come durante una presa dati, vedi il [capitolo 9](manuale-9-dal-vivo.md).
 
 Per tutto ciò che `physcanvas` non offre c'è Matplotlib: `c.axes` sono i suoi assi e `c.figure` la sua figura.
 
