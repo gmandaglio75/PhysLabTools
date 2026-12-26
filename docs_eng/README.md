@@ -9,7 +9,7 @@ ROOT does not need to be installed.
 
 ## Step-by-step manual
 
-For beginners: eight chapters to read in order, with examples to try and the figures they draw.
+For beginners: nine chapters to read in order, with examples to try and the figures they draw.
 
 | Chapter | What you learn |
 |---|---|
@@ -21,6 +21,7 @@ For beginners: eight chapters to read in order, with examples to try and the fig
 | [6. Statistics](manual-6-statistics.md) | efficiencies, significance, limits, likelihood profiles, toy Monte Carlo |
 | [7. Kinematics](manual-7-kinematics.md) | four-vectors, boosts, decays, Dalitz plots |
 | [8. Saving and resuming your work](manual-8-files.md) | NPZ and ROOT files, Excel CSV files, exporting figures |
+| [9. Live plots and online monitors](manual-9-live.md) | plots that update, animations and GIFs, the outline of a DAQ |
 
 ## Pages
 
@@ -34,7 +35,7 @@ For beginners: eight chapters to read in order, with examples to try and the fig
 | [Statistics](statistics.md) | intervals, limits (Feldman-Cousins, CLs), toy Monte Carlo, systematic uncertainties |
 | [Kinematics and events](kinematics.md) | four-vectors, phase space, `Events` |
 | [Files](files.md) | saving to NPZ and ROOT |
-| [Plots](plots.md) | `physcanvas`: canvases, styles, objects, export |
+| [Plots](plots.md) | `physcanvas`: canvases, styles, animations, objects, export |
 | [Coming from ROOT](from-root.md) | equivalents and differences |
 | [Cheat sheet](cheatsheet.md) | classes, methods and arguments, without explanations |
 | [Development](development.md) | how to extend the packages and the documentation |

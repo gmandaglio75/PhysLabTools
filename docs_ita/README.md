@@ -9,7 +9,7 @@ Non serve avere ROOT installato.
 
 ## Manuale passo passo
 
-Per chi comincia: otto capitoli da leggere in ordine, con esempi da provare e le figure che producono.
+Per chi comincia: nove capitoli da leggere in ordine, con esempi da provare e le figure che producono.
 
 | Capitolo | Che cosa si impara |
 |---|---|
@@ -21,6 +21,7 @@ Per chi comincia: otto capitoli da leggere in ordine, con esempi da provare e le
 | [6. Statistica](manuale-6-statistica.md) | efficienze, significatività, limiti, profilo di verosimiglianza, toy Monte Carlo |
 | [7. Cinematica](manuale-7-cinematica.md) | quadrivettori, boost, decadimenti, diagramma di Dalitz |
 | [8. Salvare e riprendere il lavoro](manuale-8-file.md) | file NPZ e ROOT, CSV di Excel, esportazione delle figure |
+| [9. Grafici dal vivo e monitor online](manuale-9-dal-vivo.md) | grafici che si aggiornano, animazioni e GIF, lo schema di una DAQ |
 
 ## Le pagine
 
@@ -34,7 +35,7 @@ Per chi comincia: otto capitoli da leggere in ordine, con esempi da provare e le
 | [Statistica](statistica.md) | intervalli, limiti (Feldman-Cousins, CLs), toy Monte Carlo, sistematiche |
 | [Cinematica ed eventi](cinematica.md) | quadrivettori, spazio delle fasi, `Events` |
 | [File](file.md) | salvataggio in NPZ e ROOT |
-| [Grafici](grafici.md) | `physcanvas`: canvas, stili, oggetti, esportazione |
+| [Grafici](grafici.md) | `physcanvas`: canvas, stili, animazioni, oggetti, esportazione |
 | [Per chi viene da ROOT](da-root.md) | corrispondenze e differenze |
 | [Bignami](bignami.md) | classi, metodi e argomenti, senza spiegazioni |
 | [Sviluppo](sviluppo.md) | come ampliare pacchetti e documentazione |

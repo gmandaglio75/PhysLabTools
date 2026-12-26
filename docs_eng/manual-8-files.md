@@ -1,8 +1,8 @@
 # Manual 8: saving and resuming your work
 
-[Index](README.md) · Previous chapter: [Kinematics](manual-7-kinematics.md)
+[Index](README.md) · Previous chapter: [Kinematics](manual-7-kinematics.md) · Next chapter: [Live plots](manual-9-live.md)
 
-An analysis is rarely done in one go. In this last chapter we save histograms and event tables to resume them later, exchange data with ROOT, read measurements from Excel and export figures.
+An analysis is rarely done in one go. In this chapter we save histograms and event tables to resume them later, exchange data with ROOT, read measurements from Excel and export figures.
 
 | Format | When to use it |
 |---|---|
@@ -125,15 +125,6 @@ with Canvas(style="publication") as c:
 | PNG | slides and web pages; `dpi=` sets the resolution |
 | HTML | a page where you can zoom and pan the plot; needs the `html` option |
 
-## Where to go next
-
-You have seen all the main tools. To carry on:
-
-- **The notebooks** show complete analyses: [the muon lifetime](https://github.com/gmandaglio75/PhysLabTools/blob/main/notebooks_eng/01_muon_lifetime.ipynb), [signal and background](https://github.com/gmandaglio75/PhysLabTools/blob/main/notebooks_eng/02_signal_and_background.ipynb), [the U boson limit](https://github.com/gmandaglio75/PhysLabTools/blob/main/notebooks_eng/03_u_boson_limit.ipynb) and [muon decay](https://github.com/gmandaglio75/PhysLabTools/blob/main/notebooks_eng/04_muon_decay.ipynb).
-- **The reference pages** explain every option: start from the [index](README.md).
-- **The [cheat sheet](cheatsheet.md)** lists classes, methods and arguments on one page.
-- **If you know ROOT**, the correspondences are in [Coming from ROOT](from-root.md).
-
 ## Summary
 
 | To | Code |
@@ -144,4 +135,4 @@ You have seen all the main tools. To carry on:
 | Excel CSV | `Graph1D.from_file(file, delimiter=";", decimal=",", skiprows=1)` |
 | figures | `c.save(["f.pdf", "f.png"])`, `export_html(c, "f")` |
 
-All the details are on the [Files](files.md) page.
+All the details are on the [Files](files.md) page. Next chapter: [Live plots and online monitors](manual-9-live.md).

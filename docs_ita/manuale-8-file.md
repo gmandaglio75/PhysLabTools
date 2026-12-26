@@ -1,8 +1,8 @@
 # Manuale 8: salvare e riprendere il lavoro
 
-[Indice](README.md) · Capitolo precedente: [Cinematica](manuale-7-cinematica.md)
+[Indice](README.md) · Capitolo precedente: [Cinematica](manuale-7-cinematica.md) · Capitolo successivo: [Grafici dal vivo](manuale-9-dal-vivo.md)
 
-Un'analisi raramente si fa in una volta sola. In quest'ultimo capitolo salviamo istogrammi e tabelle di eventi per riprenderli in seguito, scambiamo dati con ROOT, leggiamo misure da Excel ed esportiamo le figure.
+Un'analisi raramente si fa in una volta sola. In questo capitolo salviamo istogrammi e tabelle di eventi per riprenderli in seguito, scambiamo dati con ROOT, leggiamo misure da Excel ed esportiamo le figure.
 
 | Formato | Quando usarlo |
 |---|---|
@@ -125,15 +125,6 @@ with Canvas(style="publication") as c:
 | PNG | presentazioni e pagine web; `dpi=` ne fissa la risoluzione |
 | HTML | una pagina in cui ingrandire e spostare il grafico; richiede l'opzione `html` |
 
-## Dove andare adesso
-
-Hai visto tutti gli strumenti principali. Per continuare:
-
-- **I notebook** mostrano analisi complete: [la vita media del muone](../notebooks_ita/01_vita_media_muone.ipynb), [segnale su fondo](../notebooks_ita/02_segnale_su_fondo.ipynb), [il limite sull'U-boson](../notebooks_ita/03_limite_u_boson.ipynb) e [il decadimento del muone](../notebooks_ita/04_decadimento_muone.ipynb).
-- **Le pagine di riferimento** spiegano ogni opzione: comincia dall'[indice](README.md).
-- **Il [bignami](bignami.md)** elenca classi, metodi e argomenti in una pagina.
-- **Chi conosce ROOT** trova le corrispondenze in [Per chi viene da ROOT](da-root.md).
-
 ## Riepilogo
 
 | Per | Codice |
@@ -144,4 +135,4 @@ Hai visto tutti gli strumenti principali. Per continuare:
 | CSV di Excel | `Graph1D.from_file(file, delimiter=";", decimal=",", skiprows=1)` |
 | figure | `c.save(["f.pdf", "f.png"])`, `export_html(c, "f")` |
 
-Tutti i dettagli sono nella pagina [File](file.md).
+Tutti i dettagli sono nella pagina [File](file.md). Prossimo capitolo: [Grafici dal vivo e monitor online](manuale-9-dal-vivo.md).
