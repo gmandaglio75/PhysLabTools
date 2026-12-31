@@ -151,6 +151,8 @@ class _Counting:
         clsb[1:], clb[1:] = cdf_sb[index], cdf_b[index]
         if self.data is not None:
             x = int(np.sum(self.data * k)) - low
+            # Probability without signal of a result at least as signal-like
+            self.p_value = 1.0 - float(cdf_b[min(x, size) - 1]) if x > 0 else 1.0
             if x >= size:
                 clsb[0] = clb[0] = 1.0
             elif x < 0:

@@ -10,7 +10,7 @@ physanalysis/physanalysis/    analysis code
     graph.py                                       points with errors
     function.py, random.py                         functions and random numbers
     fit.py, histogram_fit.py, model.py             fits
-    interval.py, cls.py, statistics.py, toys.py, systematics.py    statistics
+    interval.py, cls.py, sidebands.py, sideband_limits.py, statistics.py, toys.py, systematics.py    statistics
     vectors.py, phase_space.py, events.py          kinematics and events
     io.py, _root.py, _draw.py                      files and drawing
 physcanvas/physcanvas/        plots
