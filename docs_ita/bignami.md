@@ -230,6 +230,36 @@ snip(counts, iterations=20, *, smoothing=0.0)
 ### Statistica
 
 ```text
+SidebandFit(histogram, center, *, inner=3, outer=15, resolution=None, degree=(1, 2, 3, 4, 5), selection='likelihood-ratio', method='auto', min_bins=9, shape=None, xmin=None, xmax=None, one_sided=False)
+    .confidence_band(*, level=0.682689492)
+    .Draw(option='', *, ax=None, color=None, label=None)
+    .report()
+    proprietà: error, relative_error, reduced_chi2, significance
+    attributi: one_sided, range, window, candidates, p_value, parameters, model_error, covariance,
+        data, background, n_observed
+
+sideband_scan(histogram, resolution=None, centers=None, *, one_sided=True, **options)
+
+SidebandScan(fits)
+    .Draw(option='', *, ax=None, color=None, label=None)
+    .report()
+    .save(path)
+    proprietà: background
+    attributi: fits
+
+sideband_limits(histogram, resolution=None, centers=None, *, signal=None, variations=None, confidence_level=0.9, calculation='auto', one_sided=False, **options)
+
+SidebandLimits()
+    .histogram(name='observed', *, per_bin=False)
+    .global_p_value(n_toys=200, *, background=None, rng=None)
+    .Draw(option='', *, ax=None, color=None, label=None)
+    .report()
+    .save(path)
+
+GlobalPValue(p_value, error, center, width, n_toys)
+    .report()
+    attributi: p_value, error, center, width, n_toys
+
 feldman_cousins(n_observed, mu_background, *, confidence_level=0.9, mu_max=None, n_mu=1000, monotonic=True)
 cls_limit(data, background, signal, *, confidence_level=0.9, background_error=0.0, signal_error=0.0)
 cls_test(data, background, signal, *, background_error=0.0, signal_error=0.0)

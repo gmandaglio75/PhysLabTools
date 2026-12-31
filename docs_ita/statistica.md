@@ -27,6 +27,122 @@ basso, alto = feldman_cousins(4, 3.0, confidence_level=0.90)     # osservati, fo
 - Riproduce le tabelle dell'articolo originale (Phys. Rev. D 57, 3873).
 - Il fondo è considerato noto **esattamente**: la sua incertezza non è inclusa. Per un limite superiore che ne tenga conto, usa il [metodo CLs](#limiti-con-il-metodo-cls).
 
+## Fondo dalle bande laterali
+
+Nella ricerca di un picco stretto, il fondo si può stimare dai dati. Per ogni bin dello spettro si escludono i bin vicini, si adatta un polinomio di Chebyshev a quelli sui due lati e lo si interpola nel mezzo. È il metodo della ricerca dell'U-boson di KLOE. Bastano un istogramma e la risoluzione:
+
+```python
+import numpy as np
+from scipy.stats import norm
+from physanalysis import Histogram1D, SidebandFit, cls_limit, sideband_scan
+
+rng = np.random.default_rng(4)
+edges = np.linspace(0.52, 0.98, 231)                     # 2 MeV
+x = 0.5 * (edges[1:] + edges[:-1])
+h = Histogram1D(counts=rng.poisson(1300 - 900 * (x - 0.75)), edges=edges)
+
+scan = sideband_scan(h, resolution=0.002)
+print(scan.report())
+scan.Draw(label="dati")
+background = scan.background             # un istogramma, con i suoi errori
+scan.save("sidebands.txt")
+```
+
+`resolution` è la deviazione standard del segnale. Se cambia lungo lo spettro, si dà una funzione. Per esempio, in uno spettro di massa al quadrato:
+
+```python
+def resolution(m2):                      # m = sqrt(m2), nota entro 5 MeV
+    return max(0.0005, 2 * np.sqrt(max(m2, 0)) * 0.005)
+
+m2 = Histogram1D(rng.normal(0.1, 0.06, 200000), bins=120, range=(-0.05, 0.25))
+scan = sideband_scan(m2, resolution, inner=3, outer=12)
+```
+
+Le opzioni, uguali per `sideband_scan` e `SidebandFit`:
+
+| Opzione | Significato |
+|---|---|
+| `resolution` | σ del segnale, un numero o una funzione; se manca, la larghezza dei bin |
+| `inner=3` | σ escluse per lato: ogni bin toccato da questo intervallo resta fuori dal fit |
+| `outer=15` | σ per lato a cui finiscono le bande |
+| `min_bins=9` | con una `resolution`, numero minimo di bin di ogni banda |
+| `degree=(1, 2, 3, 4, 5)` | gradi da provare, o uno solo |
+| `selection` | `"likelihood-ratio"`: il grado più basso che gli altri non migliorano; `"chi2"`: χ²/ndf più vicino a 1, come nell'analisi di KLOE |
+| `method` | `"poisson"`, `"chi2"` o `"auto"`, come in `h.Fit` |
+| `shape` | funzione nota che moltiplica il polinomio, per esempio l'interferenza ρ-ω |
+| `xmin`, `xmax` | limiti dei bin usati |
+| `one_sided` | accetta i bordi dello spettro, con una sola banda: `True` per la scansione |
+| `centers` | solo per la scansione: posizioni da studiare, invece di tutti i bin |
+
+Il risultato della scansione è un `SidebandScan`, con un valore per posizione: `center`, `n_background`, `error`, `n_observed`, `significance`, `degree`, `p_value`, `one_sided`... `scan.fits` contiene i singoli `SidebandFit`. Posizioni vicine condividono gran parte dei dati e non sono indipendenti.
+
+Ai bordi, dove c'è una sola banda (fuori dalle linee tratteggiate di `Draw`), il polinomio viene estrapolato, al massimo di grado 3, e gli errori sono molto più grandi.
+
+### Una sola posizione
+
+```python
+side = SidebandFit(h, 0.701, resolution=0.002)
+print(side.report())
+side.Draw()
+
+expected = np.diff(norm.cdf(side.data.edges, 0.701, 0.002))  # un evento di segnale
+limit = cls_limit(side.data, side.background, Histogram1D(counts=expected, edges=side.data.edges),
+                  background_error=side.relative_error)
+```
+
+- `n_background` è il fondo in tutta la finestra. `stat_error` viene dalle fluttuazioni delle bande, `model_error` è la variazione con un polinomio di due gradi in più, `error` li combina e `relative_error` è il valore da dare a `cls_limit`.
+- I bin di `background` sono molto correlati, perché vengono dalla stessa curva: sommando i loro errori in quadratura si sottostima il totale. Usa `error`, oppure `covariance`.
+- `candidates` contiene i risultati di tutti i gradi provati, e `confidence_band(level=0.95)` la curva con la sua banda.
+
+**Tutti gli errori sono a 1σ**, mentre `GetConfidenceIntervals` di ROOT dà il 95% se non si chiede altro.
+
+Il metodo richiede un segnale molto più stretto delle bande: uno largo viene assorbito dal polinomio. Se il polinomio non descrive le bande, un avviso suggerisce che cosa cambiare. In spettri simulati di varie forme gli errori hanno contenuto il valore vero nel 63-75% dei casi, e in circa il 90% con una sola banda. Sono medie: dove la curvatura cambia in fretta può essere meno, quindi controlla con spettri simulati simili ai tuoi.
+
+### Limiti lungo tutto lo spettro
+
+`sideband_limits` ripete la scansione e, per ogni posizione, calcola il limite superiore CLs sul numero di eventi di segnale e il p-value del solo fondo:
+
+```python
+from physanalysis import sideband_limits
+
+search = sideband_limits(h, resolution=0.002, variations=True)
+print(search.report())
+search.Draw()                            # limiti osservati e attesi, bande a 1 e 2σ
+search.Draw("P")                         # p-value locali
+search.save("limits.txt")
+
+print(search.global_p_value(20, rng=1).report())         # meglio almeno 200 spettri
+```
+
+| Opzione | Significato |
+|---|---|
+| `signal` | funzione `signal(edges, center)`: eventi attesi in ogni bin per un evento prodotto; se manca, una gaussiana |
+| `variations` | altre impostazioni del fit, per la sistematica: `True` per una lista standard, o per esempio `[{"outer": 10}, {"degree": 4}]` |
+| `confidence_level=0.9` | livello di confidenza dei limiti |
+| `calculation` | `"exact"` usa `cls_limit`; `"gaussian"` è un'approssimazione veloce per molti eventi; `"auto"` la sceglie se ogni finestra ha almeno 5000 eventi di fondo |
+| `one_sided=False` | senza `centers`, studia solo le posizioni con le bande complete |
+
+Le altre opzioni sono quelle di `SidebandFit`. In uno spettro di massa al quadrato il segnale non è una gaussiana, e la sua forma va data:
+
+```python
+def signal(edges, m2):                   # gaussiana in m, larga 5 MeV
+    m = np.sqrt(np.clip(edges, 0, None))
+    return np.diff(norm.cdf(m, np.sqrt(max(m2, 1e-6)), 0.005))
+
+centers = m2.centers[(m2.centers > 0.05) & (m2.centers < 0.1)]
+search = sideband_limits(m2, resolution, centers, signal=signal, outer=12)
+height = search.histogram("observed", per_bin=True)
+```
+
+Il risultato è un `SidebandLimits`, con un valore per posizione:
+
+- `observed`, `expected`, `band_1sigma` e `band_2sigma` sono i limiti, in eventi totali. Con `per_bin=True`, o `Draw("B")`, si ha il numero di eventi nel bin centrale, da confrontare con i dati. Ogni bin è un'ipotesi separata: non vanno sommati.
+- `n_signal` ed `error` sono gli eventi di segnale che descrivono meglio l'eccesso; `p_value` e `significance` dicono quanto è improbabile con il solo fondo.
+- `background_error` è l'errore relativo sul fondo: `fit_error`, mediato entro ±1σ perché tra posizioni vicine oscilla a caso, e `systematic`, lo scarto quadratico medio delle variazioni. Le variazioni usano in parte dati diversi, quindi contengono anche fluttuazioni statistiche: la sistematica è prudente.
+- `global_p_value` tiene conto di tutte le posizioni provate, con spettri simulati, e restituisce un `GlobalPValue`. Un p-value locale piccolo, da solo, non basta. `width` è la larghezza della significanza negli spettri simulati: sotto 1 i risultati sono prudenti, sopra 1 ottimistici.
+
+Il [nono notebook](../notebooks_ita/09_fondo_bande_laterali.ipynb) mostra un'analisi completa, e che cosa succede quando la risoluzione è troppo larga.
+
 ## Limiti con il metodo CLs
 
 Limite superiore su un segnale di forma nota, per esempio un picco nascosto in uno spettro. Usa l'intero istogramma, come `TLimit` di ROOT.

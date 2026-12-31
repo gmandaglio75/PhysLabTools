@@ -7,7 +7,7 @@ independent packages, each of which can be installed and used on its own:
 
 | Package | Version | Description |
 |---|---|---|
-| [`physanalysis`](physanalysis/) | 0.12.2 | Physics analysis toolkit: histograms, fits, random generation, kinematics |
+| [`physanalysis`](physanalysis/) | 0.13.0 | Physics analysis toolkit: histograms, fits, random generation, kinematics |
 | [`physcanvas`](physcanvas/) | 0.8.0 | ROOT-inspired physics plotting on top of Matplotlib |
 
 Some `physcanvas` features, such as computing a `ParameterScan` from a fit, use
@@ -75,6 +75,10 @@ Teaching notebooks, in English ([`notebooks_eng`](notebooks_eng/)) and Italian
 - Animation ([English](notebooks_eng/08_animation.ipynb),
   [Italian](notebooks_ita/08_animazione.ipynb)): plots that update, from drawing games
   to a small online monitor for a data acquisition system, in Python and in ROOT.
+- Background from the sidebands ([English](notebooks_eng/09_sideband_background.ipynb),
+  [Italian](notebooks_ita/09_fondo_bande_laterali.ipynb)): the background and its error
+  from the data, limits and p-values along a spectrum, systematic errors, and what
+  happens when the resolution is too broad.
 
 ## Tests
 

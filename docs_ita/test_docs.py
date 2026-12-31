@@ -55,6 +55,7 @@ NOTEBOOKS = {
     "06_efficienza_scintillatore.ipynb": "06_scintillator_efficiency.ipynb",
     "07_riflessione_brewster.ipynb": "07_brewster_reflection.ipynb",
     "08_animazione.ipynb": "08_animation.ipynb",
+    "09_fondo_bande_laterali.ipynb": "09_sideband_background.ipynb",
 }
 BLOCKS = re.compile(r"^```python\n(.*?)^```", re.DOTALL | re.MULTILINE)
 

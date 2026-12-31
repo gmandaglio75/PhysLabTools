@@ -127,6 +127,78 @@ def draw_histogram(histogram, option, ax, color, label, function):
         return target.finish(label)
 
 
+def draw_sidebands(fit, option, ax, color, label):
+    pc = _physcanvas()
+    x, expected, lower, upper = fit.confidence_band()
+    data = fit.histogram.slice(x[0], x[-1])
+    option, same = _letters(option)
+    if option:
+        raise ValueError("option can only be 'same'.")
+    with _target(pc, same, ax) as target:
+        target.draw(pc.ConfidenceBand(x, lower, upper).color("C3").fill_alpha(0.3))
+        target.draw(pc.Graph(x, expected).color("C3"), "L")
+        target.draw(
+            pc.HistPlot(data, label=label).color(target.next_color(color)).marker_size(4), "E"
+        )
+        for limit in fit.window:
+            target.draw(pc.VLine(limit).color("gray").line_style("--"))
+        return target.finish(label)
+
+
+def draw_sideband_scan(scan, option, ax, color, label):
+    pc = _physcanvas()
+    background, source = scan.background, scan.fits[0].histogram
+    x, y, errors = background.centers, background.counts, background.errors
+    option, same = _letters(option)
+    if option:
+        raise ValueError("option can only be 'same'.")
+    with _target(pc, same, ax) as target:
+        if x.size > 1:
+            target.draw(pc.ConfidenceBand(x, y - errors, y + errors).color("C3").fill_alpha(0.3))
+            target.draw(pc.Graph(x, y).color("C3"), "L")
+        target.draw(pc.HistPlot(source.slice(x[0], x[-1]) if x.size > 1 else background, label=label)
+                    .color(target.next_color(color)).marker_size(4), "E")
+        for k in range(1, x.size):
+            if scan.one_sided[k] != scan.one_sided[k - 1]:
+                target.draw(pc.VLine(background.edges[k]).color("gray").line_style("--"))
+        # The bands at the ends can be huge: keep the data readable
+        top = float((source.counts + source.errors).max())
+        if not same:
+            target.ax.set_ylim(min(0.0, float(source.counts.min())), 1.1 * top)
+        return target.finish(label)
+
+
+def draw_sideband_limits(result, option, ax, color, label):
+    pc = _physcanvas()
+    option, same = _letters(option)
+    if option not in {"", "B", "P"}:
+        raise ValueError("option can be 'B' (limits per bin), 'P' (p-values) and 'same'.")
+    x = result.center
+    with _target(pc, same, ax) as target:
+        if option == "P":
+            target.draw(pc.Graph(x, result.p_value, label=label).color(color or "black"), "L")
+            for z in (1, 2, 3):
+                target.draw(pc.HLine(_normal_tail(z)).color("C3").line_style(":"))
+            target.ax.set_yscale("log")
+            if not same:
+                target.ax.set_ylim(min(5e-4, 0.5 * float(result.p_value.min())), 1.5)
+            return target.finish(label)
+        scale = result.bin_fraction if option == "B" else 1.0
+        for band, shade in ((result.band_2sigma, "#F5D76E"), (result.band_1sigma, "#7FBF7F")):
+            target.draw(pc.ConfidenceBand(x, scale * band[:, 0], scale * band[:, 1])
+                        .color(shade).fill_alpha(1.0))
+        target.draw(pc.Graph(x, scale * result.expected).color("black").line_style("--"), "L")
+        target.draw(pc.Graph(x, scale * result.observed, label=label).color(color or "black"), "L")
+        if not same:
+            target.ax.set_ylim(bottom=0.0)
+        return target.finish(label)
+
+
+def _normal_tail(z):
+    from scipy.stats import norm
+    return float(norm.sf(z))
+
+
 def draw_graph(graph, option, ax, color, label, function):
     pc = _physcanvas()
     asymmetric = any(e is not None and e.ndim == 2 for e in (graph.xerr, graph.yerr))

@@ -1,5 +1,12 @@
 """physanalysis — Physics analysis toolkit built on NumPy and SciPy.
 
+New in 0.13.0
+-------------
+- ``SidebandFit``             — background under a narrow signal from its sidebands, with its error
+- ``sideband_scan``           — the same at many positions, for a search
+- ``sideband_limits``         — CLs limits and p-values along the spectrum, with the
+  systematic error of the fit
+
 Fixed in 0.12.2
 ---------------
 - Fits: the parameter covariance is made exactly symmetric; rounding in the
@@ -73,7 +80,7 @@ from importlib.metadata import PackageNotFoundError, version
 try:
     __version__ = version("physanalysis")
 except PackageNotFoundError:
-    __version__ = "0.12.2"
+    __version__ = "0.13.0"
 
 # --- Core (unchanged from 0.3.0) ---
 from .random import GetRandom, GetRandom2D
@@ -123,6 +130,10 @@ from .cls import cls_limit, cls_test, CLsLimit, CLsResult
 # --- New in 0.11.0 ---
 from .peaks import PeakSearch, PeakFit, snip
 
+# --- New in 0.13.0 ---
+from .sidebands import SidebandFit, SidebandScan, sideband_scan
+from .sideband_limits import GlobalPValue, SidebandLimits, sideband_limits
+
 __all__ = [
     "__version__",
     # Random
@@ -163,4 +174,7 @@ __all__ = [
     "cls_limit", "cls_test", "CLsLimit", "CLsResult",
     # --- 0.11.0 ---
     "PeakSearch", "PeakFit", "snip",
+    # --- 0.13.0 ---
+    "SidebandFit", "SidebandScan", "sideband_scan",
+    "GlobalPValue", "SidebandLimits", "sideband_limits",
 ]

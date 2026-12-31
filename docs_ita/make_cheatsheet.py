@@ -56,6 +56,8 @@ SECTIONS = {
             "CompositeModel", "ScaledModel"]),
         ("Picchi", "Peaks", ["PeakSearch", "PeakFit", "snip"]),
         ("Statistica", "Statistics", [
+            "SidebandFit", "sideband_scan", "SidebandScan",
+            "sideband_limits", "SidebandLimits", "GlobalPValue",
             "feldman_cousins", "cls_limit", "cls_test", "CLsLimit", "CLsResult",
             "delta_nll_scan", "profile_likelihood_interval", "profile_interval_from_fit",
             "likelihood_ratio_test", "ToyStudy", "ToyResult", "SystematicBand",
