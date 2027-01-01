@@ -365,3 +365,22 @@ def test_fill_random_rejects_bad_n(n):
 def test_fill_random_rejects_other_sources():
     with pytest.raises(TypeError, match="Function1D"):
         Histogram1D([], bins=10, range=(0, 10)).FillRandom([1, 2, 3], 10)
+
+
+def test_exponential_of_a_polynomial():
+    from physanalysis import expo_pol, relativistic_breit_wigner
+    x = np.linspace(0, 4, 9)
+    np.testing.assert_allclose(expo_pol(1)(0, 4, [3, -0.5])(x), expo(0, 4, [3, -0.5])(x))
+    edges = np.linspace(0, 4, 81)
+    truth = expo_pol(2)(0, 4, [6, -0.8, 0.1])
+    fit = Histogram1D(counts=np.random.default_rng(1).poisson(truth(edges[:-1] + 0.025)),
+                      edges=edges).Fit(expo_pol(2))
+    assert np.all(np.abs(fit.parameters - [6, -0.8, 0.1]) < 4 * fit.errors)
+    with pytest.raises(ValueError, match="degree"):
+        expo_pol(-1)
+    resonance = relativistic_breit_wigner(0.5, 1.1, [10, 0.775, 0.149])
+    assert resonance.Eval(0.775) == pytest.approx(10)
+    sample = resonance.GetRandom(20000, rng=2)
+    fit = Histogram1D(sample, bins=60, range=(0.5, 1.1)).Fit(relativistic_breit_wigner)
+    assert abs(fit.parameters[1] - 0.775) < 4 * fit.errors[1]
+    assert abs(fit.parameters[2] - 0.149) < 4 * fit.errors[2]

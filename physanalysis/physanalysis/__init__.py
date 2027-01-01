@@ -1,5 +1,13 @@
 """physanalysis — Physics analysis toolkit built on NumPy and SciPy.
 
+New in 0.14.0
+-------------
+- ``PeakFit``, ``PeakSearch.Fit`` — peaks with a tail (Crystal Ball) and resonances
+  (Breit-Wigner, relativistic or not, and Voigt with the resolution) with ``shape``;
+  starting and fixed values of the parameters with ``start`` and ``fixed``
+- ``relativistic_breit_wigner``, ``expo_pol`` — function types for ``Fit``; the second,
+  the exponential of a polynomial, is also a background for peaks
+
 New in 0.13.0
 -------------
 - ``SidebandFit``             — background under a narrow signal from its sidebands, with its error
@@ -80,7 +88,7 @@ from importlib.metadata import PackageNotFoundError, version
 try:
     __version__ = version("physanalysis")
 except PackageNotFoundError:
-    __version__ = "0.13.0"
+    __version__ = "0.14.0"
 
 # --- Core (unchanged from 0.3.0) ---
 from .random import GetRandom, GetRandom2D
@@ -117,7 +125,7 @@ from .systematics import SystematicBand, SystematicVariation, MorphedTemplate
 # --- New in 0.5.0 ---
 from .function import (
     Function1D, FunctionType, gaus, expo, pol, pol0, pol1, pol2, pol3,
-    breit_wigner, crystal_ball, sigmoid,
+    expo_pol, breit_wigner, relativistic_breit_wigner, crystal_ball, sigmoid,
 )
 from .histogram_fit import HistogramFit
 
@@ -167,7 +175,8 @@ __all__ = [
     "SystematicBand", "SystematicVariation", "MorphedTemplate",
     # --- 0.5.0 ---
     "Function1D", "FunctionType", "HistogramFit", "gaus", "expo", "pol",
-    "pol0", "pol1", "pol2", "pol3", "breit_wigner", "crystal_ball", "sigmoid",
+    "pol0", "pol1", "pol2", "pol3", "expo_pol", "breit_wigner",
+    "relativistic_breit_wigner", "crystal_ball", "sigmoid",
     # --- 0.6.0 ---
     "Graph1D", "GraphFit",
     # --- 0.8.0 ---

@@ -13,12 +13,54 @@ gives directly the number of events of each one, with its error::
 from __future__ import annotations
 
 import numpy as np
+from scipy.special import erf, voigt_profile
 
-from .function import Function1D, FunctionType, expo, pol0, pol1, pol2, pol3
+from .function import (
+    Function1D, FunctionType, _crystal_ball, expo, expo_pol, pol0, pol1, pol2, pol3,
+)
 from .histogram_fit import HistogramFit
 
-_BACKGROUNDS = {"pol0": pol0, "pol1": pol1, "pol2": pol2, "pol3": pol3, "expo": expo}
+_BACKGROUNDS = {"pol0": pol0, "pol1": pol1, "pol2": pol2, "pol3": pol3, "expo": expo,
+                "expo_pol2": expo_pol(2), "expo_pol3": expo_pol(3)}
 _WIDTHS = ("free", "common", "sqrt")
+_FWHM = 2.0 * np.sqrt(2.0 * np.log(2.0))  # of a Gaussian, in standard deviations
+
+
+# --- shapes: densities of area 1 -------------------------------------------------
+
+def _gaussian_density(x, mean, sigma):
+    return np.exp(-0.5 * ((x - mean) / sigma) ** 2) / (sigma * np.sqrt(2 * np.pi))
+
+
+def _crystal_ball_density(x, mean, sigma, alpha, power):
+    """Tail on the left for positive ``alpha``, on the right for negative."""
+    a = abs(alpha)
+    area = sigma * (power / (a * (power - 1.0)) * np.exp(-0.5 * a**2)
+                    + np.sqrt(0.5 * np.pi) * (1.0 + erf(a / np.sqrt(2.0))))
+    distance = np.copysign(1.0, alpha) * (x - mean)
+    return _crystal_ball(distance, 1.0, 0.0, sigma, a, power) / area
+
+
+def _breit_wigner_density(x, mean, gamma):
+    return 0.5 * gamma / np.pi / ((x - mean) ** 2 + 0.25 * gamma**2)
+
+
+def _relativistic_density(x, mean, gamma):
+    """Area 1 for x from 0 to infinity."""
+    x = np.asarray(x, dtype=float)
+    root = mean * np.hypot(mean, gamma)
+    area = np.pi * np.sqrt(0.5 * (mean**2 + root)) / (2.0 * mean * gamma * root)
+    return np.where(x > 0, 1.0 / ((x**2 - mean**2) ** 2 + (mean * gamma) ** 2), 0.0) / area
+
+
+def _voigt_density(x, mean, sigma, gamma):
+    return voigt_profile(x - mean, abs(sigma), 0.5 * abs(gamma))
+
+
+_SHAPES = {"gaus": _gaussian_density, "crystal_ball": _crystal_ball_density,
+           "breit_wigner": _breit_wigner_density,
+           "relativistic_breit_wigner": _relativistic_density, "voigt": _voigt_density}
+_RESONANCES = ("breit_wigner", "relativistic_breit_wigner")  # without resolution
 
 
 # --- helpers -------------------------------------------------------------------
@@ -212,9 +254,9 @@ class PeakSearch:
     def __len__(self):
         return self.n_peaks
 
-    def Fit(self, background="pol1", *, widths="common", xmin=None, xmax=None,
-            method="auto"):
-        """Fit Gaussian peaks at the positions found, plus a background.
+    def Fit(self, background="pol1", *, widths=None, xmin=None, xmax=None,
+            method="auto", shape="gaus", start=None, fixed=None):
+        """Fit peaks at the positions found, plus a background.
 
         See :class:`PeakFit`; the starting values come from the search, and
         the fit is already run.
@@ -224,7 +266,7 @@ class PeakSearch:
                              "the positions to PeakFit.")
         fit = PeakFit(self.histogram, self.positions, self.sigma, background=background,
                       widths=widths, heights=self.heights, xmin=xmin, xmax=xmax,
-                      method=method).run()
+                      method=method, shape=shape, start=start, fixed=fixed).run()
         # As Histogram1D.Fit: Draw shows the fitted curve over the histogram
         drawn = fit.function.copy()
         drawn.xmin, drawn.xmax = fit.range
@@ -251,15 +293,21 @@ class PeakSearch:
 # --- fit -----------------------------------------------------------------------
 
 class _PeaksModel:
-    """Expected counts per bin: Gaussian peaks, given by their events, plus a background."""
+    """Expected counts per bin: peaks, given by their events, plus a background.
 
-    def __init__(self, n_peaks, widths, bin_width, background, center):
-        self.n_peaks, self.widths, self.bin_width = n_peaks, widths, bin_width
-        self.background, self.center = background, center
+    Parameters: events, means, widths, other parameters of the shape, background.
+    """
+
+    def __init__(self, n_peaks, shape, widths, bin_width, background, center):
+        self.n_peaks, self.shape, self.widths = n_peaks, shape, widths
+        self.bin_width, self.background, self.center = bin_width, background, center
+        self.density = _SHAPES[shape]
         self.n_width = {"free": n_peaks, "common": 1, "sqrt": 2}[widths]
+        self.n_extra = {"crystal_ball": 2, "voigt": n_peaks}.get(shape, 0)
+        self.n_signal = 2 * n_peaks + self.n_width + self.n_extra
 
-    def sigmas(self, parameters, x):
-        """Standard deviation of each peak, at its mean."""
+    def peak_widths(self, parameters):
+        """Sigma of each peak at its mean, or Gamma for the resonances."""
         n = self.n_peaks
         means = np.asarray(parameters[n:2 * n], dtype=float)
         width = np.asarray(parameters[2 * n:2 * n + self.n_width], dtype=float)
@@ -269,29 +317,32 @@ class _PeaksModel:
             return np.full(n, width[0])
         return np.sqrt(np.clip(width[0] ** 2 + width[1] * means, 1e-300, None))
 
+    def shape_parameters(self, parameters):
+        """For each peak, what its density needs after x."""
+        n = self.n_peaks
+        extra = parameters[2 * n + self.n_width:self.n_signal]
+        for k, width in enumerate(self.peak_widths(parameters)):
+            own = extra[k:k + 1] if self.shape == "voigt" else extra
+            yield (parameters[n + k], width, *own)
+
     def __call__(self, x, *parameters):
         x = np.asarray(x, dtype=float)
-        n = self.n_peaks
-        events = parameters[:n]
-        means = parameters[n:2 * n]
-        sigmas = self.sigmas(parameters, x)
         total = np.zeros_like(x)
         with np.errstate(all="ignore"):
-            for N, mean, sigma in zip(events, means, sigmas):
-                total = total + N * self.bin_width / (sigma * np.sqrt(2 * np.pi)) * np.exp(
-                    -0.5 * ((x - mean) / sigma) ** 2)
+            for N, own in zip(parameters, self.shape_parameters(parameters)):
+                total = total + N * self.bin_width * self.density(x, *own)
         if self.background is not None:
             total = total + np.asarray(self.background(
-                x - self.center, *parameters[2 * n + self.n_width:]), dtype=float)
+                x - self.center, *parameters[self.n_signal:]), dtype=float)
         return total
 
 
 class PeakFit(HistogramFit):
-    """Fit of several Gaussian peaks plus a background to a histogram.
+    """Fit of several peaks plus a background to a histogram.
 
     Each peak is described by its number of events, so that the fit gives
     them directly, with errors and correlations; by its mean; and by its
-    standard deviation. The fit uses the Poisson likelihood for unweighted
+    width. The fit uses the Poisson likelihood for unweighted
     histograms, as :meth:`Histogram1D.Fit`. As other fit classes, it is run
     with :meth:`run`: ``PeakFit(h, [400, 408], 3).run()``.
     :meth:`PeakSearch.Fit` does both steps.
@@ -306,11 +357,30 @@ class PeakFit(HistogramFit):
         that the search sees as one.
     sigma : float
         Starting standard deviation of the peaks, in units of x.
-    background : {'pol1', 'pol0', 'pol2', 'pol3', 'expo'}, FunctionType or None
+    background : str, FunctionType or None
+        ``'pol0'`` to ``'pol3'``, ``'expo'``, or ``'expo_pol2'`` and
+        ``'expo_pol3'``, the exponential of a polynomial, which is always
+        positive; for other degrees use ``expo_pol(degree)``.
         Background under the peaks, as a function of x measured from the
         middle of the range of the fit, so that its parameters are not
         almost equivalent.
-    widths : {'common', 'sqrt', 'free'}
+    shape : str
+        Shape of all the peaks. ``'gaus'``, the default.
+        ``'crystal_ball'``: a Gaussian with a
+        power-law tail, for example from lost energy, which starts ``Alpha``
+        standard deviations from the mean and falls with exponent ``Power``,
+        both common to all peaks. The tail is on the left; with a negative
+        starting ``Alpha`` it is on the right. ``'breit_wigner'``: a
+        non-relativistic resonance of full width ``Gamma``, with negligible
+        resolution. ``'relativistic_breit_wigner'``: the same with the
+        relativistic formula in the mass x, for resonances whose width is
+        not small compared with their mass; the width does not depend on
+        the mass. ``'voigt'``: a non-relativistic resonance seen with a Gaussian resolution
+        ``Sigma``; each peak has its own ``Gamma1``, ``Gamma2``...
+    widths : {'common', 'sqrt', 'free'}, optional
+        By default ``'free'`` for the Breit-Wigner shapes, where it refers
+        to ``Gamma``, and ``'common'`` for the other shapes, where it refers to
+        ``Sigma``.
         ``'common'``: one standard deviation for all peaks, as in a small
         part of a spectrum. ``'sqrt'``: sigma**2 = Sigma0**2 + K * mean, as in
         many detectors, where electronic noise and the statistics of the
@@ -319,6 +389,10 @@ class PeakFit(HistogramFit):
         widths, and the errors then do not cover the true values.
     heights : sequence of float, optional
         Starting heights above the background, in counts per bin.
+    start, fixed : dict, optional
+        Starting values, and values kept constant, by parameter name. For
+        example ``fixed={"Power": 3}`` when the data do not determine the
+        tail, or ``fixed={"Sigma": 1.2}`` for a known resolution.
     xmin, xmax : float, optional
         Range of the fit; by default the whole histogram. Peaks outside it
         are left out.
@@ -330,15 +404,27 @@ class PeakFit(HistogramFit):
     positions, position_errors : numpy.ndarray
         Fitted means of the peaks.
     sigmas, sigma_errors : numpy.ndarray
-        Standard deviations of the peaks.
+        Standard deviations of the peaks; None for the Breit-Wigner shapes.
+    gammas, gamma_errors : numpy.ndarray
+        Full widths of the resonances; None for the shapes without them.
     areas, area_errors : numpy.ndarray
-        Events in each peak.
+        Events in each peak, including the tails outside the range of the
+        fit. Those in the range are ``fit.peak(k).Integral()`` divided by
+        the width of the bins.
     """
 
-    def __init__(self, histogram, positions, sigma, *, background="pol1", widths="common",
-                 heights=None, xmin=None, xmax=None, method="auto"):
+    def __init__(self, histogram, positions, sigma, *, background="pol1", widths=None,
+                 heights=None, xmin=None, xmax=None, method="auto", shape="gaus",
+                 start=None, fixed=None):
+        if shape not in _SHAPES:
+            raise ValueError(f"shape must be one of {tuple(_SHAPES)}.")
+        if widths is None:
+            widths = "free" if shape in _RESONANCES else "common"
         if widths not in _WIDTHS:
             raise ValueError(f"widths must be one of {_WIDTHS}.")
+        if widths == "sqrt" and shape in _RESONANCES:
+            raise ValueError("widths='sqrt' describes a resolution: with a resonance "
+                             "use shape='voigt'.")
         sigma = float(sigma)
         if not sigma > 0:
             raise ValueError("sigma must be positive.")
@@ -353,18 +439,25 @@ class PeakFit(HistogramFit):
         n = positions.size
         if widths == "sqrt" and np.any(positions <= 0):
             raise ValueError("widths='sqrt' needs peaks at positive x.")
+        if shape == "relativistic_breit_wigner" and np.any(positions <= 0):
+            raise ValueError("A relativistic Breit-Wigner needs x to be a mass: peaks at positive x.")
 
         background_type = _background_type(background)
         # The background is a function of x measured from the middle of the
         # range: far from x = 0 the parameters of a polynomial would be
         # almost equivalent, and their errors hard to compute
         center = 0.5 * (low + high)
-        model = _PeaksModel(n, widths, bin_width,
+        model = _PeaksModel(n, shape, widths, bin_width,
                             None if background_type is None else background_type.model,
                             center)
         names = ([f"N{k}" for k in range(1, n + 1)] + [f"Mean{k}" for k in range(1, n + 1)])
-        names += {"free": [f"Sigma{k}" for k in range(1, n + 1)], "common": ["Sigma"],
-                  "sqrt": ["Sigma0", "K"]}[widths]
+        width_name = "Gamma" if shape in _RESONANCES else "Sigma"
+        names += {"free": [f"{width_name}{k}" for k in range(1, n + 1)],
+                  "common": [width_name], "sqrt": ["Sigma0", "K"]}[widths]
+        if shape == "crystal_ball":
+            names += ["Alpha", "Power"]
+        elif shape == "voigt":
+            names += [f"Gamma{k}" for k in range(1, n + 1)]
         if background_type is not None:
             names += list(background_type.parameter_names)
         function = Function1D(model, low, high, parameter_names=names, name="peaks")
@@ -379,20 +472,27 @@ class PeakFit(HistogramFit):
             heights = np.interp(positions, centers, net)
         else:
             heights = np.atleast_1d(np.asarray(heights, dtype=float))[inside]
-        events = np.clip(heights, 1.0, None) * sigma * np.sqrt(2 * np.pi) / bin_width
-        start = list(events) + list(positions)
+        # ``sigma`` describes the observed width, whatever the shape
+        width = {"voigt": 0.7 * sigma}.get(shape, _FWHM * sigma if shape in _RESONANCES else sigma)
+        extra = {"crystal_ball": [1.5, 3.0], "voigt": [sigma] * n}.get(shape, [])
+        top = np.array([model.density(m, m, width, *extra[:1 if shape == "voigt" else None])
+                        for m in positions])
+        values = list(np.clip(heights, 1.0, None) / (top * bin_width)) + list(positions)
         if widths == "free":
-            start += [sigma] * n
+            values += [width] * n
         elif widths == "common":
-            start += [sigma]
+            values += [width]
         else:
-            mean = float(np.mean(positions))
-            start += [sigma / np.sqrt(2), 0.5 * sigma**2 / mean]
+            values += [width / np.sqrt(2), 0.5 * width**2 / float(np.mean(positions))]
+        values += extra
         if background_type is not None:
             guess = background_type(low - center, high - center)._starting_values(
                 centers[used] - center, np.clip(estimate[used], 1e-3, None),
                 histogram.widths[used])
-            start += list(guess)
+            values += list(guess)
+        start, fixed = dict(start or {}), dict(fixed or {})
+        for name, value in {**start, **fixed}.items():
+            values[function._index(name)] = float(value)
 
         for k in range(n):
             function.SetParLimits(f"N{k + 1}", 0.0, np.inf)
@@ -403,13 +503,27 @@ class PeakFit(HistogramFit):
         if widths != "sqrt":
             for name in names[2 * n:2 * n + model.n_width]:
                 function.SetParLimits(name, 0.0, np.inf)
+        if shape == "voigt":
+            for name in names[2 * n + model.n_width:model.n_signal]:
+                function.SetParLimits(name, 0.0, np.inf)
+        elif shape == "crystal_ball":
+            # Below 1 the tail contains an infinite number of events
+            function.SetParLimits("Power", 1.05, 200.0)
+            right = values[names.index("Alpha")] < 0
+            function.SetParLimits("Alpha", *((-20.0, -0.05) if right else (0.05, 20.0)))
         if background_type is not None:
             for name, limits in background_type._limits.items():
                 function.SetParLimits(name, *limits)
+        for name, limits in zip(names, np.transpose(function.bounds)):
+            if name in {**start, **fixed} and not limits[0] <= values[names.index(name)] <= limits[1]:
+                raise ValueError(f"The value of {name} ({values[names.index(name)]:g}) is outside "
+                                 f"its limits [{limits[0]:g}, {limits[1]:g}].")
+        for name, value in fixed.items():
+            function.FixParameter(name, float(value))
 
-        self.n_peaks, self.widths, self._model = n, widths, model
+        self.n_peaks, self.shape, self.widths, self._model = n, shape, widths, model
         super().__init__(histogram, function, xmin=low, xmax=high,
-                         p0=np.clip(start, *function.bounds), method=method)
+                         p0=np.clip(values, *function.bounds), method=method)
 
     # --- results ----------------------------------------------------------
 
@@ -436,10 +550,29 @@ class PeakFit(HistogramFit):
 
     @property
     def sigmas(self):
-        return self._model.sigmas(self.parameters, None)
+        return None if self.shape in _RESONANCES else self._model.peak_widths(self.parameters)
 
     @property
     def sigma_errors(self):
+        return None if self.shape in _RESONANCES else self._width_errors()
+
+    @property
+    def gammas(self):
+        if self.shape in _RESONANCES:
+            return self._model.peak_widths(self.parameters)
+        if self.shape == "voigt":
+            return self.parameters[self._model.n_signal - self.n_peaks:self._model.n_signal].copy()
+        return None
+
+    @property
+    def gamma_errors(self):
+        if self.shape in _RESONANCES:
+            return self._width_errors()
+        if self.shape == "voigt" and self.errors is not None:
+            return self.errors[self._model.n_signal - self.n_peaks:self._model.n_signal].copy()
+        return None
+
+    def _width_errors(self):
         if self.errors is None:
             return None
         n = self.n_peaks
@@ -459,22 +592,28 @@ class PeakFit(HistogramFit):
     def peak(self, index):
         """Peak ``index`` (from 0) alone, as a :class:`Function1D` of the counts per bin.
 
-        Its parameters are its events, mean and standard deviation. With
-        common or ``'sqrt'`` widths the covariance is left out.
+        Its parameters are its events, its mean and those of its shape. The
+        covariance is left out if some of them are common to all peaks.
         """
-        n = self.n_peaks
+        n, model = self.n_peaks, self._model
         if not 0 <= index < n:
             raise ValueError(f"Peak index {index} is out of range: there are {n} peaks.")
-        width = self._model.bin_width
+        names = {"gaus": ["Sigma"], "crystal_ball": ["Sigma", "Alpha", "Power"],
+                 "breit_wigner": ["Gamma"],
+                 "relativistic_breit_wigner": ["Gamma"], "voigt": ["Sigma", "Gamma"]}[self.shape]
 
-        def gaussian(x, N, Mean, Sigma):
-            return N * width / (Sigma * np.sqrt(2 * np.pi)) * np.exp(-0.5 * ((x - Mean) / Sigma) ** 2)
+        def single(x, N, *own):
+            with np.errstate(all="ignore"):
+                return N * model.bin_width * model.density(np.asarray(x, dtype=float), *own)
 
-        part = Function1D(gaussian, *self.range,
-                          [self.areas[index], self.positions[index], self.sigmas[index]],
-                          name=f"peak{index + 1}")
-        if self.widths == "free" and self.covariance is not None:
-            part.covariance = self._covariance_of([index, n + index, 2 * n + index]).copy()
+        own = list(model.shape_parameters(self.parameters))[index]
+        part = Function1D(single, *self.range, [self.areas[index], *own],
+                          parameter_names=["N", "Mean", *names], name=f"peak{index + 1}")
+        if self.widths == "free" and self.shape != "crystal_ball" and self.covariance is not None:
+            indices = [index, n + index, 2 * n + index]
+            if self.shape == "voigt":
+                indices.append(3 * n + index)
+            part.covariance = self._covariance_of(indices).copy()
         return part
 
     def background_function(self):
@@ -485,7 +624,7 @@ class PeakFit(HistogramFit):
         """
         if self._model.background is None:
             return None
-        start = 2 * self.n_peaks + self._model.n_width
+        start = self._model.n_signal
         names = self.parameter_names[start:]
         background, center = self._model.background, self._model.center
 
@@ -499,14 +638,19 @@ class PeakFit(HistogramFit):
         return part
 
     def report(self):
+        columns = [("Mean", self.positions, self.position_errors, 22),
+                   ("Sigma", self.sigmas, self.sigma_errors, 22),
+                   ("Gamma", self.gammas, self.gamma_errors, 22),
+                   ("Events", self.areas, self.area_errors, 18)]
+        columns = [c for c in columns if c[1] is not None]
         lines = [super().report(), "", "Peaks", "-" * 48,
-                 f"{'#':>3}  {'Mean':>22}  {'Sigma':>22}  {'Events':>18}"]
-        errors = (self.position_errors, self.sigma_errors, self.area_errors)
+                 f"{'#':>3}" + "".join(f"  {name:>{width}}" for name, _, _, width in columns)]
         for k in range(self.n_peaks):
-            values = (self.positions[k], self.sigmas[k], self.areas[k])
-            cells = [f"{v:.6g} ± {e[k]:.2g}" if e is not None else f"{v:.6g}"
-                     for v, e in zip(values, errors)]
-            lines.append(f"{k + 1:>3}  {cells[0]:>22}  {cells[1]:>22}  {cells[2]:>18}")
+            line = f"{k + 1:>3}"
+            for _, values, errors, width in columns:
+                cell = f"{values[k]:.6g}" + ("" if errors is None else f" ± {errors[k]:.2g}")
+                line += f"  {cell:>{width}}"
+            lines.append(line)
         return "\n".join(lines)
 
 

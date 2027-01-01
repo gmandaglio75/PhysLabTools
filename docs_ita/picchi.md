@@ -83,7 +83,7 @@ print(fit.report())                    # parametri, correlazioni e tabella dei p
 
 - **Il modello.** È una somma di gaussiane, ciascuna descritta dal suo numero di eventi `N1`, `N2`…, dalla media `Mean1`… e dalla larghezza, più un fondo. Il fit dà quindi direttamente gli eventi di ogni picco, con errori e correlazioni.
 - **Il metodo.** Come `h.Fit`, usa la verosimiglianza di Poisson per gli istogrammi non pesati.
-- **Il fondo.** `"pol0"`, `"pol1"` (default), `"pol2"`, `"pol3"`, `"expo"`, una funzione pronta come `pol2`, oppure `None`. È funzione di x misurato dal centro dell'intervallo del fit: lontano da x = 0 i parametri di un polinomio sarebbero quasi equivalenti, e i loro errori difficili da calcolare.
+- **Il fondo.** `"pol0"`, `"pol1"` (default), `"pol2"`, `"pol3"`, `"expo"`, `"expo_pol2"` ed `"expo_pol3"` (esponenziale di un polinomio, sempre positivo), una funzione pronta come `pol2`, oppure `None`. È funzione di x misurato dal centro dell'intervallo del fit: lontano da x = 0 i parametri di un polinomio sarebbero quasi equivalenti, e i loro errori difficili da calcolare.
 - **I valori iniziali** vengono dalla ricerca, o dalle posizioni date e da SNIP.
 - **Le larghezze.**
 
@@ -94,6 +94,60 @@ print(fit.report())                    # parametri, correlazioni e tabella dei p
 | `"free"` | una per picco | picchi ben separati |
 
 Con picchi sovrapposti e larghezze libere i dati raramente bastano a fissare due larghezze: il fit allarga un picco e restringe l'altro, e gli errori non coprono più i valori veri. I test lo verificano con toy Monte Carlo: con `"common"` e `"sqrt"` gli eventi trovati si distribuiscono attorno ai veri come dicono i loro errori.
+
+## Picchi con code e risonanze
+
+Non tutti i picchi sono gaussiani. Con `shape` si sceglie la forma, uguale per tutti i picchi del fit:
+
+| `shape` | Picco | Parametri, oltre a eventi e media |
+|---|---|---|
+| `"gaus"` (default) | solo risoluzione | `Sigma` |
+| `"crystal_ball"` | gaussiana con una coda, per esempio per energia persa | `Sigma`, `Alpha`, `Power` |
+| `"breit_wigner"` | risonanza, con risoluzione trascurabile | `Gamma1`, `Gamma2`… |
+| `"relativistic_breit_wigner"` | la stessa, con la formula relativistica: x è una massa | `Gamma1`, `Gamma2`… |
+| `"voigt"` | risonanza allargata dalla risoluzione | `Sigma`, `Gamma1`, `Gamma2`… |
+
+```python
+from physanalysis import crystal_ball
+
+rng = np.random.default_rng(3)
+righe_con_coda = [crystal_ball(50, 150, [1, m, 2, 1.2, 3]).GetRandom(6000, rng=rng) for m in (90, 115)]
+h = Histogram1D(np.concatenate(righe_con_coda + [rng.uniform(50, 150, 5000)]),
+                bins=200, range=(50, 150))
+fit = PeakFit(h, [90, 115], 2, shape="crystal_ball", fixed={"Power": 3}).run()
+print(fit.report())
+
+x = np.concatenate([91.2 + 1.25 * rng.standard_cauchy(8000),               # larghezza 2.5
+                    rng.uniform(70, 110, 4000)]) + rng.normal(0, 1.0, 12000)   # risoluzione 1
+risonanza = Histogram1D(x, bins=160, range=(70, 110))
+fit = PeakFit(risonanza, [91], 2, shape="voigt", fixed={"Sigma": 1.0}).run()
+print(fit.gammas, fit.gamma_errors)
+```
+
+- **La coda** della Crystal Ball comincia a `Alpha` sigma dalla media e scende come una potenza di esponente `Power`. È a sinistra; per averla a destra si parte da un valore negativo: `start={"Alpha": -1.5}`.
+- **`fixed` e `start`** fissano un parametro o ne cambiano il valore iniziale, per nome. Spesso i dati non bastano a determinare insieme `Alpha`, `Power` e il fondo: se la forma della coda si conosce da una simulazione o da una calibrazione, conviene fissarla.
+- **Voigt.** `Sigma` e `Gamma` allargano il picco in modo simile. Se la risoluzione è nota, fissala: `Gamma` sarà molto più precisa. `Gamma` è la larghezza totale a metà altezza della risonanza.
+- **Gli eventi** sono quelli di tutto il picco, comprese le code fuori dall'intervallo del fit, che per queste forme possono contare parecchi punti percentuali. Quelli nell'intervallo sono `fit.peak(0).Integral() / larghezza_del_bin`.
+- **Le larghezze.** `widths` vale per `Sigma`, e per `Gamma` con le due Breit-Wigner, dove il default è `"free"`.
+- **Che cosa non c'è.** Le risonanze si sommano senza interferenza e hanno una larghezza costante, che non dipende dalla massa: per ρ e ω insieme, o per la forma esatta della ρ, serve un modello dedicato con `h.Fit`. La forma relativistica non comprende la risoluzione.
+
+### Risonanze larghe sopra un fondo curvo
+
+Per una risonanza stretta le due Breit-Wigner coincidono. Se `Gamma` non è piccola rispetto alla massa serve quella relativistica:
+
+```python
+from physanalysis import expo_pol, relativistic_breit_wigner
+
+fondo = expo_pol(2)(0.4, 1.6, [3, 5.6, -2.5]).GetRandom(70000, rng=rng)
+rho = relativistic_breit_wigner(0.4, 1.6, [1, 0.775, 0.149]).GetRandom(20000, rng=rng)
+spettro = Histogram1D(np.concatenate([fondo, rho]), bins=240, range=(0.4, 1.6))      # GeV
+
+fit = PeakFit(spettro, [0.77], 0.05, shape="relativistic_breit_wigner", background="expo_pol2").run()
+print(fit.positions, fit.gammas)
+```
+
+- **La differenza conta.** In spettri simulati con due risonanze relativistiche (0,775 e 1,275 GeV), la formula non relativistica sposta la prima massa di 2 MeV, più di una deviazione standard, e sovrastima del 10% gli eventi della seconda. Il χ² resta buono: **il fit non avverte dell'errore**.
+- **Il fondo conta ancora di più.** Con un semplice `"expo"` al posto di `"expo_pol2"` le risonanze larghe assorbono la curvatura del fondo, e gli eventi risultano del tutto sbagliati. Qui il p-value del fit è quasi zero: controllalo sempre, e prova un grado in più.
 
 ## Disegnare
 

@@ -83,7 +83,7 @@ print(fit.report())                    # parameters, correlations and table of t
 
 - **The model.** It is a sum of Gaussians, each described by its number of events `N1`, `N2`…, its mean `Mean1`… and its width, plus a background. The fit therefore gives directly the events of each peak, with errors and correlations.
 - **The method.** As `h.Fit`, it uses the Poisson likelihood for unweighted histograms.
-- **The background.** `"pol0"`, `"pol1"` (default), `"pol2"`, `"pol3"`, `"expo"`, a ready-made function such as `pol2`, or `None`. It is a function of x measured from the middle of the range of the fit: far from x = 0 the parameters of a polynomial would be almost equivalent, and their errors hard to compute.
+- **The background.** `"pol0"`, `"pol1"` (default), `"pol2"`, `"pol3"`, `"expo"`, `"expo_pol2"` and `"expo_pol3"` (exponential of a polynomial, always positive), a ready-made function such as `pol2`, or `None`. It is a function of x measured from the middle of the range of the fit: far from x = 0 the parameters of a polynomial would be almost equivalent, and their errors hard to compute.
 - **Starting values** come from the search, or from the positions given and from SNIP.
 - **Widths.**
 
@@ -94,6 +94,60 @@ print(fit.report())                    # parameters, correlations and table of t
 | `"free"` | one per peak | well separated peaks |
 
 With overlapping peaks and free widths the data rarely fix two widths: the fit widens one peak and narrows the other, and the errors no longer cover the true values. The tests check this with toy Monte Carlo: with `"common"` and `"sqrt"` the events found scatter around the true ones as their errors say.
+
+## Peaks with tails and resonances
+
+Not all peaks are Gaussian. `shape` chooses the shape, the same for all the peaks of the fit:
+
+| `shape` | Peak | Parameters, besides events and mean |
+|---|---|---|
+| `"gaus"` (default) | resolution only | `Sigma` |
+| `"crystal_ball"` | Gaussian with a tail, for example from lost energy | `Sigma`, `Alpha`, `Power` |
+| `"breit_wigner"` | resonance, with negligible resolution | `Gamma1`, `Gamma2`… |
+| `"relativistic_breit_wigner"` | the same, with the relativistic formula: x is a mass | `Gamma1`, `Gamma2`… |
+| `"voigt"` | resonance broadened by the resolution | `Sigma`, `Gamma1`, `Gamma2`… |
+
+```python
+from physanalysis import crystal_ball
+
+rng = np.random.default_rng(3)
+lines_with_tail = [crystal_ball(50, 150, [1, m, 2, 1.2, 3]).GetRandom(6000, rng=rng) for m in (90, 115)]
+h = Histogram1D(np.concatenate(lines_with_tail + [rng.uniform(50, 150, 5000)]),
+                bins=200, range=(50, 150))
+fit = PeakFit(h, [90, 115], 2, shape="crystal_ball", fixed={"Power": 3}).run()
+print(fit.report())
+
+x = np.concatenate([91.2 + 1.25 * rng.standard_cauchy(8000),               # width 2.5
+                    rng.uniform(70, 110, 4000)]) + rng.normal(0, 1.0, 12000)   # resolution 1
+resonance = Histogram1D(x, bins=160, range=(70, 110))
+fit = PeakFit(resonance, [91], 2, shape="voigt", fixed={"Sigma": 1.0}).run()
+print(fit.gammas, fit.gamma_errors)
+```
+
+- **The tail** of the Crystal Ball starts `Alpha` sigma from the mean and falls as a power with exponent `Power`. It is on the left; to have it on the right, start from a negative value: `start={"Alpha": -1.5}`.
+- **`fixed` and `start`** fix a parameter or change its starting value, by name. The data are often not enough to determine `Alpha`, `Power` and the background together: if the shape of the tail is known from a simulation or a calibration, it is better to fix it.
+- **Voigt.** `Sigma` and `Gamma` broaden the peak in a similar way. If the resolution is known, fix it: `Gamma` will be much more precise. `Gamma` is the full width at half maximum of the resonance.
+- **The events** are those of the whole peak, including the tails outside the range of the fit, which for these shapes can be several percent. Those in the range are `fit.peak(0).Integral() / bin_width`.
+- **The widths.** `widths` refers to `Sigma`, and to `Gamma` with the two Breit-Wigner shapes, where the default is `"free"`.
+- **What is missing.** The resonances add up without interference and have a constant width, which does not depend on the mass: ρ and ω together, or the exact shape of the ρ, need a dedicated model with `h.Fit`. The relativistic shape does not include the resolution.
+
+### Broad resonances over a curved background
+
+For a narrow resonance the two Breit-Wigner shapes coincide. If `Gamma` is not small compared with the mass, the relativistic one is needed:
+
+```python
+from physanalysis import expo_pol, relativistic_breit_wigner
+
+background = expo_pol(2)(0.4, 1.6, [3, 5.6, -2.5]).GetRandom(70000, rng=rng)
+rho = relativistic_breit_wigner(0.4, 1.6, [1, 0.775, 0.149]).GetRandom(20000, rng=rng)
+spectrum = Histogram1D(np.concatenate([background, rho]), bins=240, range=(0.4, 1.6))  # GeV
+
+fit = PeakFit(spectrum, [0.77], 0.05, shape="relativistic_breit_wigner", background="expo_pol2").run()
+print(fit.positions, fit.gammas)
+```
+
+- **The difference matters.** In simulated spectra with two relativistic resonances (0.775 and 1.275 GeV), the non-relativistic formula shifts the first mass by 2 MeV, more than one standard deviation, and overestimates the events of the second by 10%. The χ² stays good: **the fit does not warn of the mistake**.
+- **The background matters even more.** With a simple `"expo"` instead of `"expo_pol2"` the broad resonances absorb the curvature of the background, and the events are completely wrong. Here the p-value of the fit is almost zero: always check it, and try one more degree.
 
 ## Drawing
 
