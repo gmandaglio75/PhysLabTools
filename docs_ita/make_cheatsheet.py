@@ -72,7 +72,7 @@ SECTIONS = {
             "save_histogram", "load_histogram", "save_histogram2d", "load_histogram2d"]),
     ],
     physcanvas: [
-        ("Canvas", "Canvas", ["Canvas", "CanvasSplit", "active_canvas", "set_interactive"]),
+        ("Canvas", "Canvas", ["Canvas", "CanvasSplit", "fit_figure", "active_canvas", "set_interactive"]),
         ("Oggetti da disegnare", "Drawable objects", [
             "HistPlot", "Hist2DPlot", "HistStack", "Graph", "GraphErrors", "Function",
             "Function2D", "ConfidenceBand", "EffPlot", "SystematicBandPlot",

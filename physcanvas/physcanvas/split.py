@@ -215,7 +215,7 @@ class CanvasSplit:
     def save(self, *args, **kwargs) -> "CanvasSplit":
         """Save the whole figure. Accepts same args as Canvas.save."""
         filenames = args[0] if args else []
-        if isinstance(filenames, str):
+        if not isinstance(filenames, (list, tuple)):
             filenames = [filenames]
         for fn in filenames:
             self.figure.savefig(fn, **kwargs)

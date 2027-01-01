@@ -193,6 +193,6 @@ With one parameter fewer the error on g shrinks, but only if the hypothesis is t
 | fit | `fit = g.Fit(pol1)`; `method="chi2"` to ignore the errors on x |
 | fit quality | `fit.chi2`, `fit.ndf`, `fit.p_value`, `fit.pulls` |
 | fix a parameter | `f.FixParameter("p0", 0)` |
-| pulls below the plot | `CanvasSplit` |
+| pulls below the plot | `fit_figure(fit)`, or `CanvasSplit` to do it by hand |
 
 Asymmetric errors and other details are on the [Measured points](graphs.md) page. Next chapter: [Functions and simulations](manual-4-functions.md).

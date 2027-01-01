@@ -119,6 +119,19 @@ with CanvasSplit(ratio=0.3) as (top, bottom):
 
 ![Signal and background fit, with pulls](img/manual-5-fit.png)
 
+Writing it by hand lets you choose every detail. For the usual figure one line is enough, with `fit_figure` (from `physcanvas` 0.9.0):
+
+```python
+from physcanvas import fit_figure
+
+names = {"gaus": "signal", "expo": "background"}
+figure = fit_figure(fit, x_title="Mass [GeV]", y_title="Events / 20 MeV", labels=names)
+```
+
+![The same figure with fit_figure](img/manual-5-figure.png)
+
+The gray bands are at 1σ and 2σ: in a good fit about two pulls out of three are in the first, and nearly all in the second. The other options are on the [Plots](plots.md) page.
+
 ## Poisson or chi-square?
 
 The chi-square assumes that each bin has a Gaussian error √n. With few counts this is not true: a bin with 0 events would have error 0, and in fact it is dropped. Downward fluctuations weigh more than upward ones, and the fit comes out **biased**.

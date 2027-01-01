@@ -240,11 +240,23 @@ class Canvas:
         return self
 
     @_styled
-    def Divide(self, columns, rows=1) -> "Canvas":
+    def Divide(self, columns, rows=1, *, share=None, labels=False) -> "Canvas":
         """Divide an empty canvas into pads and select the first one.
 
         The title of the canvas becomes the title of the whole figure.
+
+        Parameters
+        ----------
+        columns, rows : int
+        share : {'x', 'y', 'xy'}, optional
+            ``'x'``: the pads of a column have the same x axis, with its
+            numbers only under the last one. ``'y'``: the pads of a row have
+            the same y axis, with its numbers only on the first one.
+        labels : bool, default False
+            Write (a), (b), (c)... above the left corner of the pads.
         """
+        if share not in (None, "x", "y", "xy"):
+            raise ValueError("share must be 'x', 'y' or 'xy'.")
         for n in (columns, rows):
             if isinstance(n, bool) or not isinstance(n, int) or n < 1:
                 raise ValueError("columns and rows must be positive integers.")
@@ -257,7 +269,16 @@ class Canvas:
         for ax in list(self.figure.axes):
             ax.remove()
         self.figure.set_layout_engine("constrained")
-        self._pads = list(self.figure.subplots(rows, columns, squeeze=False).ravel())
+        self._pads = list(self.figure.subplots(
+            rows, columns, squeeze=False,
+            sharex="col" if "x" in (share or "") else False,
+            sharey="row" if "y" in (share or "") else False,
+        ).ravel())
+        if labels:
+            for n, ax in enumerate(self._pads):
+                # a...z, then aa, ab...
+                prefix = chr(96 + n // 26) if n >= 26 else ""
+                ax.set_title(f"({prefix}{chr(97 + n % 26)})", loc="left")
         self._contents, self._twins = {ax: [] for ax in self._pads}, {}
         if title:
             self.figure.suptitle(title)

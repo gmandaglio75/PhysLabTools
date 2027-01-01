@@ -193,6 +193,6 @@ Con un parametro in meno l'errore su g si riduce, ma solo se l'ipotesi è vera. 
 | fit | `fit = g.Fit(pol1)`; `method="chi2"` per ignorare gli errori su x |
 | qualità del fit | `fit.chi2`, `fit.ndf`, `fit.p_value`, `fit.pulls` |
 | fissare un parametro | `f.FixParameter("p0", 0)` |
-| pull sotto il grafico | `CanvasSplit` |
+| pull sotto il grafico | `fit_figure(fit)`, o `CanvasSplit` per farlo a mano |
 
 Errori asimmetrici e altri dettagli sono nella pagina [Punti sperimentali](punti.md). Prossimo capitolo: [Funzioni e simulazioni](manuale-4-funzioni.md).

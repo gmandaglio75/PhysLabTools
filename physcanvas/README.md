@@ -7,6 +7,7 @@ ROOT-inspired physics plotting on top of Matplotlib.
 - `set_style()` to choose the look of all the figures once, as `gROOT->SetStyle`
 - `update()` and `animate()` for plots that change: live monitors of a DAQ, GIF animations
 - `set_interactive()` to see each figure as soon as it is drawn, as in ROOT
+- `fit_figure()` for the usual figure of a fit, with its pulls below
 - histograms, stacks, graphs with errors, functions and efficiencies
 - confidence and systematic bands, likelihood scans and pull plots
 - export to HTML, SVG and other formats

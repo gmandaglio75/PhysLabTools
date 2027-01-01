@@ -44,6 +44,7 @@ c.cd()                                   # the first canvas is active again
 |---|---|
 | `cd()`, `cd(n)` | makes the canvas active, or its pad n |
 | `Divide(columns, rows)` | divides a canvas that is still empty |
+| `Divide(2, 2, share="xy", labels=True)` | shared axes (`"x"` along the columns, `"y"` along the rows) and letters (a), (b), (c), (d) |
 | `clear()` | empties the current pad |
 | `drawing()` | style of the canvas for Matplotlib commands: `with c.drawing() as ax: ax.plot(x, y)` |
 
@@ -294,6 +295,36 @@ with CanvasSplit(ratio=0.3, top_title="Data and fit") as (top, bottom):
 ```
 
 With the pads touching (`hspace=0`, the default), if the highest label of the lower y axis would touch the lowest of the upper one, it is left out, as in ROOT.
+
+## Fit and pulls in one command: `fit_figure`
+
+`fit_figure` draws the result of a fit: data, curve and components above, pulls below. It accepts what `h.Fit`, `g.Fit` and `PeakFit(...).run()` return. It needs `physcanvas` 0.9.0 or later.
+
+```python
+from physanalysis import pol1
+from physcanvas import fit_figure
+
+figure = fit_figure(h.Fit(gaus), x_title="Mass [GeV]", y_title="Events")
+figure.save("fit.pdf")
+
+line = fit_figure(g.Fit(pol1), lower="residual", style="root")
+line.top.draw(Text(0.6, 0.2, "pendulum", coordinates="axes"))    # more can be added
+```
+
+| Option | Effect |
+|---|---|
+| `lower="pull"` | below, (data − fit) / error, with bands at 1σ and 2σ (default) |
+| `lower="residual"`, `lower="ratio"` | below, data − fit or data / fit |
+| `components=False` | leaves out the terms of a sum, and the peaks and background of `PeakFit` |
+| `labels={"data": "run 12", "gaus": "signal"}` | changes the names in the legend: `"data"`, `"fit"`, `"background"`, `"peaks"` or the name of a function of the sum |
+| `legend=False` | removes the legend, which also gives χ²/ndf and the p-value |
+| `logy=True` | logarithmic scale, with a range that suits the data |
+| `style`, `ratio`, `top_title`, `width`, `height` | as in `CanvasSplit` |
+
+- **The pulls** of a good fit are nearly all between −2 and 2, without a regular pattern.
+- **The x axis** covers the range of the fit.
+- **Without errors on the points** χ² and p-value are left out, because they would say nothing about the quality of the fit.
+- **The result** is a `CanvasSplit`, with the pads `top` and `bottom`.
 
 ## Box with numbers: `StatsBox`
 
