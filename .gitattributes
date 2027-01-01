@@ -1,0 +1,2 @@
+# The notebooks are teaching examples: leave them out of GitHub's language statistics
+*.ipynb linguist-documentation
