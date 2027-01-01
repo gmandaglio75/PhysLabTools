@@ -405,7 +405,7 @@ load_histogram2d(path)
 ```text
 Canvas(name=None, *, width=800, height=600, style=None, ax=None, palette=None)
     .cd(pad=None)
-    .Divide(columns, rows=1)
+    .Divide(columns, rows=1, *, share=None, labels=False)
     .clear()
     .drawing(*, replace=False)
     .graph(x, y, **kwargs)
@@ -439,6 +439,7 @@ CanvasSplit(name='', *, ratio=0.3, width=800, height=700, style=None, hspace=0.0
     properties: axes
     attributes: figure, top, bottom
 
+fit_figure(fit, *, lower='pull', components=True, x_title='', y_title='', labels=None, legend=True, logy=False, **canvas)
 active_canvas()
 set_interactive(on=True)
 ```

@@ -44,6 +44,7 @@ c.cd()                                   # torna attiva la prima canvas
 |---|---|
 | `cd()`, `cd(n)` | rende attiva la canvas, o il suo riquadro n |
 | `Divide(colonne, righe)` | divide una canvas ancora vuota |
+| `Divide(2, 2, share="xy", labels=True)` | assi in comune (`"x"` lungo le colonne, `"y"` lungo le righe) e lettere (a), (b), (c), (d) |
 | `clear()` | svuota il riquadro corrente |
 | `drawing()` | stile della canvas per i comandi di Matplotlib: `with c.drawing() as ax: ax.plot(x, y)` |
 
@@ -293,6 +294,36 @@ with CanvasSplit(ratio=0.3, top_title="Dati e fit") as (sopra, sotto):
 ```
 
 Con i riquadri attaccati (`hspace=0`, il valore predefinito), se l'etichetta più alta dell'asse y di sotto toccherebbe la più bassa di quello di sopra, viene tolta, come in ROOT.
+
+## Fit e pull in un comando: `fit_figure`
+
+`fit_figure` disegna il risultato di un fit: dati, curva e componenti sopra, pull sotto. Accetta ciò che restituiscono `h.Fit`, `g.Fit` e `PeakFit(...).run()`. Serve `physcanvas` 0.9.0 o successivo.
+
+```python
+from physanalysis import pol1
+from physcanvas import fit_figure
+
+figura = fit_figure(h.Fit(gaus), x_title="Massa [GeV]", y_title="Eventi", labels={"data": "dati"})
+figura.save("fit.pdf")
+
+retta = fit_figure(g.Fit(pol1), lower="residual", style="root")
+retta.top.draw(Text(0.6, 0.2, "pendolo", coordinates="axes"))    # si può aggiungere altro
+```
+
+| Opzione | Effetto |
+|---|---|
+| `lower="pull"` | sotto, (dati − fit) / errore, con le fasce a 1σ e 2σ (predefinita) |
+| `lower="residual"`, `lower="ratio"` | sotto, dati − fit oppure dati / fit |
+| `components=False` | non disegna i termini di una somma, né picchi e fondo di `PeakFit` |
+| `labels={"data": "dati", "gaus": "segnale"}` | cambia i nomi nella legenda: `"data"`, `"fit"`, `"background"`, `"peaks"` o il nome di una funzione della somma |
+| `legend=False` | toglie la legenda, che riporta anche χ²/ndf e p-value |
+| `logy=True` | scala logaritmica, con un intervallo adatto ai dati |
+| `style`, `ratio`, `top_title`, `width`, `height` | come in `CanvasSplit` |
+
+- **I pull** di un buon fit stanno quasi tutti tra −2 e 2, senza un andamento regolare.
+- **L'asse x** copre l'intervallo del fit.
+- **Senza errori sui punti** χ² e p-value non compaiono, perché non direbbero nulla sulla bontà del fit.
+- **Il risultato** è un `CanvasSplit`, con i riquadri `top` e `bottom`.
 
 ## Riquadro con i numeri: `StatsBox`
 

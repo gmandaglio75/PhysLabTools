@@ -1,5 +1,10 @@
 """physcanvas — ROOT-inspired plotting on top of Matplotlib.
 
+New in 0.9.0
+------------
+- :func:`fit_figure` draws a fit with its pulls, residuals or ratio below
+- :meth:`Canvas.Divide` can share the axes of the pads and label them (a), (b)...
+
 New in 0.8.0
 ------------
 - :meth:`Canvas.update` redraws a plot while the data arrive, as
@@ -49,7 +54,7 @@ from importlib.metadata import PackageNotFoundError, version
 try:
     __version__ = version("physcanvas")
 except PackageNotFoundError:
-    __version__ = "0.8.0"
+    __version__ = "0.9.0"
 
 # --- 0.1.0 / 0.2.0 ---
 from .canvas import Canvas, active_canvas, set_interactive
@@ -73,6 +78,9 @@ from .scan import ScanPlot, ParameterScan, ScanAnimation
 from .interactive import HistWidget
 from .pull_plot import PullPlot
 from .export import export_html, export_svg, export_multi
+
+# --- 0.9.0 ---
+from .figures import fit_figure
 
 
 __all__ = [
@@ -127,4 +135,7 @@ __all__ = [
     "export_html",
     "export_svg",
     "export_multi",
+
+    # --- 0.9.0 ---
+    "fit_figure",
 ]

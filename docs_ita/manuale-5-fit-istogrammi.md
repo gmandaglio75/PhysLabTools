@@ -119,6 +119,19 @@ with CanvasSplit(ratio=0.3) as (sopra, sotto):
 
 ![Fit di segnale e fondo, con i pull](img/manual-5-fit.png)
 
+Scriverlo a mano permette di scegliere ogni dettaglio. Per la figura usuale basta una riga, con `fit_figure` (da `physcanvas` 0.9.0):
+
+```python
+from physcanvas import fit_figure
+
+nomi = {"data": "dati", "gaus": "segnale", "expo": "fondo"}
+figura = fit_figure(fit, x_title="Massa [GeV]", y_title="Eventi / 20 MeV", labels=nomi)
+```
+
+![La stessa figura con fit_figure](img/manual-5-figure.png)
+
+Le fasce grigie sono a 1σ e 2σ: in un buon fit circa due pull su tre stanno nella prima, e quasi tutti nella seconda. Le altre opzioni sono nella pagina [Grafici](grafici.md).
+
 ## Poisson o chi quadro?
 
 Il chi quadro assume che ogni bin abbia un errore gaussiano √n. Con pochi conteggi non è vero: un bin con 0 eventi avrebbe errore 0, e infatti viene scartato. Le fluttuazioni verso il basso pesano più di quelle verso l'alto, e il fit ne esce **distorto**.
