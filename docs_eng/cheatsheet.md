@@ -135,7 +135,9 @@ pol0(xmin, xmax, parameters=None)
 pol1(xmin, xmax, parameters=None)
 pol2(xmin, xmax, parameters=None)
 pol3(xmin, xmax, parameters=None)
+expo_pol(degree)
 breit_wigner(xmin, xmax, parameters=None)
+relativistic_breit_wigner(xmin, xmax, parameters=None)
 crystal_ball(xmin, xmax, parameters=None)
 sigmoid(xmin, xmax, parameters=None)
 
@@ -207,19 +209,19 @@ ScaledModel(model, *, name='component', n_params=None)
 
 ```text
 PeakSearch(histogram, sigma, *, threshold=4.0, iterations=None, xmin=None, xmax=None)
-    .Fit(background='pol1', *, widths='common', xmin=None, xmax=None, method='auto')
+    .Fit(background='pol1', *, widths=None, xmin=None, xmax=None, method='auto', shape='gaus', start=None, fixed=None)
     .report()
     properties: n_peaks
     attributes: histogram, sigma, threshold, background, positions, heights, significances
 
-PeakFit(histogram, positions, sigma, *, background='pol1', widths='common', heights=None, xmin=None, xmax=None, method='auto')
+PeakFit(histogram, positions, sigma, *, background='pol1', widths=None, heights=None, xmin=None, xmax=None, method='auto', shape='gaus', start=None, fixed=None)
     .run(**kwargs)
     .confidence_band(*args, **kwargs)
     .report()
     .peak(index)
     .background_function()
     properties: errors, correlation, chi2, ndf, reduced_chi2, p_value, residuals, pulls, areas,
-        area_errors, positions, position_errors, sigmas, sigma_errors
+        area_errors, positions, position_errors, sigmas, sigma_errors, gammas, gamma_errors
     attributes: model, x, y, yerr, xerr, p0, bounds, method, absolute_sigma, parameter_names,
         parameters, covariance, statistics, result, nll, function, n_excluded, histogram,
         range

@@ -55,8 +55,10 @@ Cambiare i parametri cancella errori e covarianza, che non sarebbero più validi
 | `gaus` | Constant · exp(−½ ((x − Mean)/Sigma)²) | `Constant`, `Mean`, `Sigma` |
 | `expo` | exp(Constant + Slope · x) | `Constant`, `Slope` |
 | `pol0`, `pol1`, `pol2`, `pol3` | p0 + p1·x + p2·x² + … | `p0`, `p1`, … |
+| `expo_pol(2)`, `expo_pol(3)`… | exp(p0 + p1·x + p2·x² + …) | `p0`, `p1`, … |
 | `pol(n)` | polinomio di grado n | `p0` … `pn` |
 | `breit_wigner` | Constant / (1 + ((x − Mean)/(Gamma/2))²) | `Constant`, `Mean`, `Gamma` |
+| `relativistic_breit_wigner` | Constant · (Mean·Gamma)² / ((x² − Mean²)² + (Mean·Gamma)²) | `Constant`, `Mean`, `Gamma` |
 | `crystal_ball` | gaussiana con coda a potenza a sinistra | `Constant`, `Mean`, `Sigma`, `Alpha`, `N` |
 | `sigmoid` | gradino da 0 a `Plateau`, a metà in `Threshold`; scende se `Width` è negativa | `Plateau`, `Threshold`, `Width` |
 

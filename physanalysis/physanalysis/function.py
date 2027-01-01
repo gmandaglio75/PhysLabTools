@@ -456,6 +456,13 @@ def _breit_wigner(x, constant, mean, gamma):
         return constant / (1.0 + ((x - mean) / (0.5 * gamma)) ** 2)
 
 
+def _relativistic_breit_wigner(x, constant, mean, gamma):
+    with np.errstate(all="ignore"):
+        x = np.asarray(x, dtype=float)
+        width2 = (mean * gamma) ** 2
+        return np.where(x > 0, constant * width2 / ((x**2 - mean**2) ** 2 + width2), 0.0)
+
+
 def _crystal_ball(x, constant, mean, sigma, alpha, n):
     with np.errstate(all="ignore"):
         t = np.asarray((x - mean) / sigma, dtype=float)
@@ -467,6 +474,11 @@ def _crystal_ball(x, constant, mean, sigma, alpha, n):
 
 def _polynomial(x, *coefficients):
     return np.polynomial.polynomial.polyval(x, coefficients)
+
+
+def _exponential_polynomial(x, *coefficients):
+    with np.errstate(over="ignore"):
+        return np.exp(np.polynomial.polynomial.polyval(x, coefficients))
 
 
 # --- automatic starting values ------------------------------------------------
@@ -525,6 +537,19 @@ def _guess_polynomial(degree):
     return guess
 
 
+def _guess_exponential_polynomial(degree):
+    def guess(x, y, widths):
+        filled = y > 0
+        coefficients = np.zeros(degree + 1)
+        if np.sum(filled) > degree + 1:
+            return np.polynomial.polynomial.polyfit(
+                x[filled], np.log(y[filled]), degree, w=np.sqrt(y[filled]))
+        line = _guess_expo(x, y, widths)[:degree + 1]
+        coefficients[:len(line)] = line
+        return coefficients
+    return guess
+
+
 _POSITIVE = (0.0, np.inf)
 
 gaus = FunctionType(
@@ -541,6 +566,13 @@ breit_wigner = FunctionType(
     guess=_guess_breit_wigner, limits={"Gamma": _POSITIVE},
     doc="Non-relativistic Breit-Wigner of full width ``Gamma``. ``Constant`` is "
         "the height of the peak (in ROOT's ``breitwigner`` it is the area).",
+)
+relativistic_breit_wigner = FunctionType(
+    "relativistic_breit_wigner", _relativistic_breit_wigner, ["Constant", "Mean", "Gamma"],
+    guess=_guess_breit_wigner, limits={"Gamma": _POSITIVE},
+    doc="Relativistic Breit-Wigner in the mass x, with constant width: ``Constant * "
+        "(Mean * Gamma)**2 / ((x**2 - Mean**2)**2 + (Mean * Gamma)**2)`` for positive x. "
+        "``Constant`` is the height of the peak.",
 )
 crystal_ball = FunctionType(
     "crystal_ball", _crystal_ball, ["Constant", "Mean", "Sigma", "Alpha", "N"],
@@ -601,6 +633,17 @@ def pol(degree):
     )
 
 
+def expo_pol(degree):
+    """Exponential of a polynomial, ``exp(p0 + p1 * x + ...)``: always positive."""
+    if isinstance(degree, bool) or not isinstance(degree, (int, np.integer)) or degree < 0:
+        raise ValueError("degree must be a non-negative integer.")
+    return FunctionType(
+        f"expo_pol{degree}", _exponential_polynomial, [f"p{i}" for i in range(degree + 1)],
+        guess=_guess_exponential_polynomial(int(degree)),
+        doc=f"Exponential of a polynomial of degree {degree}; with degree 1 it is ``expo``.",
+    )
+
+
 pol0, pol1, pol2, pol3 = pol(0), pol(1), pol(2), pol(3)
 
 sigmoid = FunctionType(
@@ -614,5 +657,5 @@ sigmoid = FunctionType(
 
 __all__ = [
     "Function1D", "FunctionType", "gaus", "expo", "pol", "pol0", "pol1", "pol2",
-    "pol3", "breit_wigner", "crystal_ball", "sigmoid",
+    "pol3", "expo_pol", "breit_wigner", "relativistic_breit_wigner", "crystal_ball", "sigmoid",
 ]

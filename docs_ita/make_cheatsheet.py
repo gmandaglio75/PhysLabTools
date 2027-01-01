@@ -50,7 +50,7 @@ SECTIONS = {
         ("Punti sperimentali", "Measured points", ["Graph1D", "GraphFit"]),
         ("Funzioni e numeri casuali", "Functions and random numbers", [
             "Function1D", "FunctionType", "gaus", "expo", "pol", "pol0", "pol1",
-            "pol2", "pol3", "breit_wigner", "crystal_ball", "sigmoid", "GetRandom", "GetRandom2D"]),
+            "pol2", "pol3", "expo_pol", "breit_wigner", "relativistic_breit_wigner", "crystal_ball", "sigmoid", "GetRandom", "GetRandom2D"]),
         ("Fit", "Fits", [
             "HistogramFit", "Fit", "UnbinnedFit", "FitStatistics",
             "CompositeModel", "ScaledModel"]),

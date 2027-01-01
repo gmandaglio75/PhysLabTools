@@ -55,8 +55,10 @@ Changing the parameters removes errors and covariance, which would no longer be 
 | `gaus` | Constant · exp(−½ ((x − Mean)/Sigma)²) | `Constant`, `Mean`, `Sigma` |
 | `expo` | exp(Constant + Slope · x) | `Constant`, `Slope` |
 | `pol0`, `pol1`, `pol2`, `pol3` | p0 + p1·x + p2·x² + … | `p0`, `p1`, … |
+| `expo_pol(2)`, `expo_pol(3)`… | exp(p0 + p1·x + p2·x² + …) | `p0`, `p1`, … |
 | `pol(n)` | polynomial of degree n | `p0` … `pn` |
 | `breit_wigner` | Constant / (1 + ((x − Mean)/(Gamma/2))²) | `Constant`, `Mean`, `Gamma` |
+| `relativistic_breit_wigner` | Constant · (Mean·Gamma)² / ((x² − Mean²)² + (Mean·Gamma)²) | `Constant`, `Mean`, `Gamma` |
 | `crystal_ball` | Gaussian with a power-law tail on the left | `Constant`, `Mean`, `Sigma`, `Alpha`, `N` |
 | `sigmoid` | step from 0 to `Plateau`, half way at `Threshold`; falls if `Width` is negative | `Plateau`, `Threshold`, `Width` |
 

@@ -112,7 +112,8 @@ ax.set_xlabel("mass [GeV]")                       # a Matplotlib axes
 | `GetRandom(n)` | yes | yes | yes |
 | `SetParameters`, `FixParameter`, `SetParLimits` | | | yes |
 
-`gaus`, `expo`, `pol0` to `pol3`, `pol(n)`, `breit_wigner` and `crystal_ball`
+`gaus`, `expo`, `pol0` to `pol3`, `pol(n)`, `expo_pol(n)`,
+`breit_wigner`, `relativistic_breit_wigner` and `crystal_ball`
 are ready to use. To keep a function or constrain its parameters, create it
 with an interval; a Python function works too:
 
